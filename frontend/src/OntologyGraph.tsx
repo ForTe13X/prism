@@ -8,7 +8,10 @@ const W = 760; // SVG coordinate width; scales to the container via viewBox
 
 const NUMERIC = new Set(["metric", "gauge", "timeseries"]);
 
-function NodeDetail({ entity, node, onJumpToSim }: { entity: Entity; node: GraphNode; onJumpToSim?: (entityType: string) => void }) {
+function NodeDetail({ entity, node, onJumpToSim, onJumpToPolicy }: {
+  entity: Entity; node: GraphNode;
+  onJumpToSim?: (entityType: string) => void; onJumpToPolicy?: (entityType: string) => void;
+}) {
   const idAttr = entity.attributes.find((a) => a.semantic_type === "identifier");
   const rest = entity.attributes.filter((a) => a !== idAttr);
   const projectable = entity.attributes.some((a) => NUMERIC.has(a.semantic_type));
@@ -27,16 +30,28 @@ function NodeDetail({ entity, node, onJumpToSim }: { entity: Entity; node: Graph
           </div>
         ))}
       </dl>
-      {projectable && onJumpToSim && (
-        <button className="pr-deeplink" onClick={() => onJumpToSim(entity.type)}>
-          在预测·仿真中查看该实体 →
-        </button>
+      {projectable && (onJumpToSim || onJumpToPolicy) && (
+        <div className="pr-deeplinks">
+          {onJumpToSim && (
+            <button className="pr-deeplink" onClick={() => onJumpToSim(entity.type)}>
+              在预测·仿真中查看该实体 →
+            </button>
+          )}
+          {onJumpToPolicy && (
+            <button className="pr-deeplink" onClick={() => onJumpToPolicy(entity.type)}>
+              对该实体比较几条打法 →
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
 }
 
-export default function OntologyGraph({ spec, frame, onJumpToSim }: { spec: Spec; frame?: number; onJumpToSim?: (entityType: string) => void }) {
+export default function OntologyGraph({ spec, frame, onJumpToSim, onJumpToPolicy }: {
+  spec: Spec; frame?: number;
+  onJumpToSim?: (entityType: string) => void; onJumpToPolicy?: (entityType: string) => void;
+}) {
   const [graph, setGraph] = useState<Graph | null>(null);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
@@ -177,7 +192,7 @@ export default function OntologyGraph({ spec, frame, onJumpToSim }: { spec: Spec
         </div>
         <aside className="pr-graph-side">
           {selectedNode && selectedEntity ? (
-            <NodeDetail entity={selectedEntity} node={selectedNode} onJumpToSim={onJumpToSim} />
+            <NodeDetail entity={selectedEntity} node={selectedNode} onJumpToSim={onJumpToSim} onJumpToPolicy={onJumpToPolicy} />
           ) : (
             <div className="pr-graph-hint">
               <p className="pr-muted">点节点看详情(复用同一套控件)。</p>

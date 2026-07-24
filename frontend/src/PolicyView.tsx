@@ -32,7 +32,7 @@ function triggerValue(attr?: Attribute): number {
   return Math.round(((lo + hi) / 2) * 10) / 10;
 }
 
-export default function PolicyView({ spec }: { spec: Spec }) {
+export default function PolicyView({ spec, focusEntityType }: { spec: Spec; focusEntityType?: string }) {
   const target0 = useMemo(() => defaultTarget(spec), [spec]);
   const polId = useRef(1);
   const ruleId = useRef(1);
@@ -88,6 +88,24 @@ export default function PolicyView({ spec }: { spec: Spec }) {
     setCompiling(false);
     setCompileError("");
   }, [spec]);
+
+  // cross-tab deep link: another tab (the ontology graph) can ask to compare policies for a specific entity.
+  // Preselect it + its first numeric attribute and reset the policy set to a sensible default for that target.
+  useEffect(() => {
+    if (!focusEntityType) return;
+    const e = spec.entities.find((x) => x.type === focusEntityType);
+    const first = e?.attributes.find(isNumeric);
+    if (!e || !first) return;
+    polId.current = 1;
+    ruleId.current = 1;
+    compileSeq.current++;
+    setEntityType(e.type);
+    setAttribute(first.name);
+    setRowIndex(null);
+    setPolicies(defaultPolicies(first));
+    setFocus(0);
+    setNl("");
+  }, [focusEntityType, spec]);
 
   const entity = spec.entities.find((e) => e.type === entityType);
   const attr = entity?.attributes.find((a) => a.name === attribute);
