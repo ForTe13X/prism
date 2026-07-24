@@ -428,3 +428,11 @@ body {
 .pr-ag-h2-ringmark { color: var(--accent); font-weight: 700; }
 .pr-ag-h2-apinote { margin: 0 0 10px; padding: 8px 11px; background: color-mix(in srgb, var(--accent) 6%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line)); border-radius: 8px; font-size: 12px; color: var(--muted); line-height: 1.6; }
 .pr-ag-h2-apinote b { color: color-mix(in srgb, var(--accent) 70%, var(--ink)); }
+
+/* cross-tab deep link (ontology detail → sim) — stitches the decision trilogy into one entity story */
+.pr-deeplink {
+  margin-top: 12px; width: 100%; padding: 8px 12px; font: inherit; font-size: 13px; font-weight: 600;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 8px; cursor: pointer;
+}
+.pr-deeplink:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }

@@ -24,7 +24,7 @@ function defaultTarget(spec: Spec): { entityType: string; attribute: string } | 
   return null;
 }
 
-export default function SimView({ spec }: { spec: Spec }) {
+export default function SimView({ spec, focusEntityType }: { spec: Spec; focusEntityType?: string }) {
   const target0 = useMemo(() => defaultTarget(spec), [spec]);
   const [entityType, setEntityType] = useState(target0?.entityType ?? "");
   const [attribute, setAttribute] = useState(target0?.attribute ?? "");
@@ -48,6 +48,20 @@ export default function SimView({ spec }: { spec: Spec }) {
     setFocus(0);
     nextId.current = 1;
   }, [spec]);
+
+  // cross-tab deep link: when another tab asks to view a specific entity's future, preselect it here
+  // (only if it has a numeric attribute the engine can project). Its first numeric attr becomes the target.
+  useEffect(() => {
+    if (!focusEntityType) return;
+    const e = spec.entities.find((x) => x.type === focusEntityType);
+    const first = e?.attributes.find(isNumeric);
+    if (!e || !first) return;
+    setEntityType(e.type);
+    setAttribute(first.name);
+    setRowIndex(null);
+    setScenarios([]);
+    setFocus(0);
+  }, [focusEntityType, spec]);
 
   const entity = spec.entities.find((e) => e.type === entityType);
   const attr = entity?.attributes.find((a) => a.name === attribute);

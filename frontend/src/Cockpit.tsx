@@ -173,6 +173,8 @@ export default function Cockpit({ spec }: { spec: Spec }) {
   const [timeline, setTimeline] = useState<Temporal | null>(null);
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(false);
+  // cross-tab deep link: an entity picked in the ontology graph can jump into the sim tab preselected
+  const [simFocus, setSimFocus] = useState<string | undefined>(undefined);
 
   // reset to the first view whenever the domain (spec) changes
   useEffect(() => setActiveId(spec.views[0]?.id), [spec.id]);
@@ -268,9 +270,16 @@ export default function Cockpit({ spec }: { spec: Spec }) {
       ) : isPolicy && showSimTab ? (
         <PolicyView spec={spec} />
       ) : isSim && showSimTab ? (
-        <SimView spec={spec} />
+        <SimView spec={spec} focusEntityType={simFocus} />
       ) : isGraph && showGraphTab ? (
-        <OntologyGraph spec={spec} frame={hasAxis ? frame : undefined} />
+        <OntologyGraph
+          spec={spec}
+          frame={hasAxis ? frame : undefined}
+          onJumpToSim={(entityType) => {
+            setSimFocus(entityType);
+            setActiveId(SIM_TAB);
+          }}
+        />
       ) : view ? (
         <ViewPanel spec={spec} view={view} frame={hasAxis ? frame : undefined} />
       ) : (
