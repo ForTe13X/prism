@@ -93,6 +93,16 @@ export interface GraphNode {
   row: Row;
 }
 
+// one instance's PAST: a scalar attribute's value across frames 0..now (from /api/history).
+export interface EntityHistory {
+  spec_id: string;
+  entity_type: string;
+  attribute: string;
+  row_index: number;
+  now: number;
+  values: (number | null)[];
+}
+
 // a cross-tab "walk this entity" focus. rowIndex is the entity's row position (== graph node order,
 // verified invariant) so sim/policy/graph all target the SAME instance; null = let the engine pick.
 export interface CockpitFocus {

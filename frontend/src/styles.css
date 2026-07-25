@@ -458,3 +458,10 @@ body {
 .pr-bc-chip.is-active { color: #fff; background: var(--accent); border-color: var(--accent); font-weight: 600; }
 .pr-bc-clear { margin-left: auto; font: inherit; padding: 2px 8px; cursor: pointer; color: var(--muted); background: none; border: 0; border-radius: 6px; }
 .pr-bc-clear:hover { color: var(--bad); background: rgba(0,0,0,0.03); }
+/* the "past" leg — a compact history sparkline of the focused instance, beside the sim's future */
+.pr-sim-past { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 7px 12px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; }
+.pr-sim-past-lbl { color: var(--muted); white-space: nowrap; }
+.pr-sim-past-spark { flex: 1; min-width: 80px; height: 34px; display: block; }
+.pr-sim-past-spark polyline { fill: none; stroke: color-mix(in srgb, var(--accent) 60%, var(--muted)); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.pr-sim-past-now { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }

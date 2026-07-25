@@ -2,6 +2,7 @@ import type {
   AxiomProtocol,
   CompileRequest,
   CompileResult,
+  EntityHistory,
   Graph,
   LlmHealth,
   NexusAlign,
@@ -44,6 +45,12 @@ export const fetchData = (specId: string, entityType: string, frame?: number) =>
 // The instance graph at a frame (nodes + edges). Omit `frame` to default to the spec's `now`.
 export const fetchGraph = (specId: string, frame?: number) =>
   getJSON<Graph>(`/api/graph/${specId}${frame == null ? "" : `?frame=${frame}`}`);
+
+// One instance's PAST: a scalar attribute's value across frames 0..now (complements the sim's future).
+export const fetchHistory = (specId: string, entityType: string, attribute: string, rowIndex: number) =>
+  getJSON<EntityHistory>(
+    `/api/history/${encodeURIComponent(specId)}/${encodeURIComponent(entityType)}?attribute=${encodeURIComponent(attribute)}&row_index=${rowIndex}`,
+  );
 
 async function postJSON<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {

@@ -126,6 +126,33 @@ def data(spec_id: str, entity_type: str, frame: int | None = None) -> dict:
     }
 
 
+@app.get("/api/history/{spec_id}/{entity_type}")
+def history(spec_id: str, entity_type: str, attribute: str, row_index: int, upto: int | None = None) -> dict:
+    """One instance's PAST: a scalar attribute's value across frames 0..``upto`` (default ``now``).
+
+    Deterministic (reuses ``synth_entity_rows`` per frame). A non-evolving attribute reads flat across
+    frames — that's the honest signal, not a bug. Complements ``/api/sim`` (the future) so the cockpit can
+    show where an instance has been beside where it's going. Non-numeric values collapse to null.
+    """
+    doc = load_spec(spec_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail=f"spec not found: {spec_id}")
+    entity = next((e for e in doc.get("entities", []) if e.get("type") == entity_type), None)
+    if entity is None:
+        raise HTTPException(status_code=404, detail=f"entity '{entity_type}' not in spec '{spec_id}'")
+    if not any(a.get("name") == attribute for a in entity.get("attributes", [])):
+        raise HTTPException(status_code=404, detail=f"attribute '{attribute}' not on entity '{entity_type}'")
+    temporal = resolve_temporal(doc)
+    end = temporal["now"] if upto is None else max(0, min(temporal["frames"] - 1, upto))
+    values: list[float | None] = []
+    for f in range(end + 1):
+        rows = synth_entity_rows(entity, spec_id, f)
+        v = rows[row_index].get(attribute) if 0 <= row_index < len(rows) else None
+        values.append(float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None)
+    return {"spec_id": spec_id, "entity_type": entity_type, "attribute": attribute,
+            "row_index": row_index, "now": end, "values": values}
+
+
 @app.get("/api/graph/{spec_id}")
 def graph(spec_id: str, frame: int | None = None) -> dict:
     """The instance graph at ``frame``: nodes = entity rows, edges = deterministic relation mappings.

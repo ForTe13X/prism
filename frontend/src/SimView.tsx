@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { runSimulation } from "./api";
+import { fetchHistory, runSimulation } from "./api";
 import { bandPath, type ChartDims, linePath, trajectoryColor, verdictBreaches, xOf, yOf } from "./sim";
 import { stepUnit } from "./time";
 import type { Attribute, CockpitFocus, SimResult, SimScenario, Spec } from "./types";
@@ -34,6 +34,7 @@ export default function SimView({ spec, entityFocus, onJumpToGraph }: { spec: Sp
   const [result, setResult] = useState<SimResult | null>(null);
   const [error, setError] = useState("");
   const [focus, setFocus] = useState(0); // trajectory INDEX (0 = baseline)
+  const [history, setHistory] = useState<(number | null)[] | null>(null); // the focused instance's PAST
   const nextId = useRef(1);
 
   // reset to the domain's default target when the spec changes
@@ -62,6 +63,22 @@ export default function SimView({ spec, entityFocus, onJumpToGraph }: { spec: Sp
     setScenarios([]);
     setFocus(0);
   }, [entityFocus, spec]);
+
+  // the PAST leg of the decision story: when a SPECIFIC instance is in focus (row_index set, e.g. arrived
+  // from the graph), fetch its scalar history so we can show where it's been beside where it's going.
+  useEffect(() => {
+    if (rowIndex == null || !entityType || !attribute) {
+      setHistory(null);
+      return;
+    }
+    let cancelled = false;
+    fetchHistory(spec.id, entityType, attribute, rowIndex)
+      .then((h) => !cancelled && setHistory(h.values))
+      .catch(() => !cancelled && setHistory(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [spec.id, entityType, attribute, rowIndex]);
 
   const entity = spec.entities.find((e) => e.type === entityType);
   const attr = entity?.attributes.find((a) => a.name === attribute);
@@ -134,6 +151,25 @@ export default function SimView({ spec, entityFocus, onJumpToGraph }: { spec: Sp
         预测·仿真 · 对一个数值属性外推 <code>{horizon}</code> 帧未来 · 基线 + what-if 情景各带不确定带 ·
         动力学(<code>mean_revert</code>)与阈值取自 spec,<b>非实测,确定性合成示意</b>
       </p>
+
+      {history && history.filter((v) => v != null).length >= 2 && (() => {
+        const pts = history.map((v, i) => ({ v, i })).filter((p): p is { v: number; i: number } => p.v != null);
+        const vs = pts.map((p) => p.v);
+        const lo = Math.min(...vs), hi = Math.max(...vs), rng = hi - lo || 1;
+        const W = 240, H = 34, N = history.length - 1;
+        const poly = pts
+          .map((p) => `${((p.i / N) * W).toFixed(1)},${(H - 3 - ((p.v - lo) / rng) * (H - 6)).toFixed(1)}`)
+          .join(" ");
+        return (
+          <div className="pr-sim-past">
+            <span className="pr-sim-past-lbl">近况 · {entityFocus?.label ?? `#${(rowIndex ?? 0) + 1}`} 过去 {history.length} 帧(实际)</span>
+            <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} preserveAspectRatio="none" className="pr-sim-past-spark">
+              <polyline points={poly} />
+            </svg>
+            <span className="pr-sim-past-now">→ 现在 {vs[vs.length - 1].toFixed(1)}</span>
+          </div>
+        );
+      })()}
 
       <div className="pr-sim">
         <div className="pr-sim-controls">

@@ -53,6 +53,34 @@ def test_data_non_evolving_attr_stable_across_frames() -> None:
     assert [r["name"] for r in lo] == [r["name"] for r in hi]
 
 
+def test_history_length_and_matches_per_frame_data() -> None:
+    r = client.get("/api/history/infra_monitoring/station?attribute=throughput&row_index=2")
+    assert r.status_code == 200
+    body = r.json()
+    assert len(body["values"]) == body["now"] + 1  # frames 0..now inclusive
+    # the past series must equal the per-frame /api/data reads for that exact instance (no drift between paths)
+    for f in (0, 5, body["now"]):
+        row = client.get(f"/api/data/infra_monitoring/station?frame={f}").json()["rows"][2]
+        assert body["values"][f] == float(row["throughput"])
+
+
+def test_history_deterministic() -> None:
+    a = client.get("/api/history/infra_monitoring/station?attribute=throughput&row_index=0").json()
+    b = client.get("/api/history/infra_monitoring/station?attribute=throughput&row_index=0").json()
+    assert a == b
+
+
+def test_history_upto_clamps_and_bounds() -> None:
+    assert client.get("/api/history/infra_monitoring/station?attribute=throughput&row_index=0&upto=3").json()["now"] == 3
+    assert client.get("/api/history/infra_monitoring/station?attribute=throughput&row_index=0&upto=99999").json()["now"] == 47
+
+
+def test_history_404s() -> None:
+    assert client.get("/api/history/nope/station?attribute=throughput&row_index=0").status_code == 404
+    assert client.get("/api/history/infra_monitoring/nope?attribute=throughput&row_index=0").status_code == 404
+    assert client.get("/api/history/infra_monitoring/station?attribute=nope&row_index=0").status_code == 404
+
+
 def test_data_unknown_spec_and_entity() -> None:
     assert client.get("/api/data/nope/station").status_code == 404
     assert client.get("/api/data/infra_monitoring/nope").status_code == 404
