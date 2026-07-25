@@ -81,6 +81,43 @@ def test_gate_well_posed_and_non_leaky():
     assert r["gate_pass"] is True
 
 
+def test_channels_default_is_byte_identical_channel1_only():
+    # OBSERVER §15 P2 multi-channel: the DEFAULT (channels=1) must be byte-identical to the pre-multichannel
+    # substrate so the frozen axiom-gain LLM fixtures + every §11 guard are untouched. No attr2 field appears,
+    # and channels=1 explicit == default.
+    g = generate_split("sp-3")
+    assert generate_split("sp-3", channels=1) == g
+    a2A, a2B = DOMAINS_SPLIT["A"]["fields"]["attr2"], DOMAINS_SPLIT["B"]["fields"]["attr2"]
+    for u in g["A"]["units"]:
+        assert a2A not in u and "_attr2_latent" not in u
+    for u in g["B"]["units"]:
+        assert a2B not in u and "_attr2_latent" not in u
+
+
+def test_channels2_adds_an_additive_independent_second_channel():
+    g1 = generate_split("sp-3", channels=1)
+    g2 = generate_split("sp-3", channels=2)
+    assert generate_split("sp-3", channels=2) == g2                 # deterministic
+    af, a2 = DOMAINS_SPLIT["A"]["fields"]["attr"], DOMAINS_SPLIT["A"]["fields"]["attr2"]
+    na2 = SPLIT_KNOBS["n_attr2"]
+    # the second channel is ADDITIVE: channel-1 fields (attr/cls/rel) are byte-identical whether channels=1 or 2,
+    # so turning it on never perturbs the existing recoverable channel nor the axiom-gain contexts built from it.
+    for u1, u2 in zip(g1["A"]["units"], g2["A"]["units"], strict=True):
+        assert u1[af] == u2[af] and u1["_lid"] == u2["_lid"]
+        assert u2[a2] and len(u2[a2]) == na2                        # attr2 present with the right width
+        assert a2 not in u1                                         # ...and absent when channels=1
+
+
+def test_channels2_public_view_still_strips_all_latent():
+    # the new eval-only _attr2_latent must NOT reach a downstream consumer (same non-leak guard as _attr_latent)
+    pv = public_view(generate_split("sp-1", channels=2))
+    for u in pv["A"]["units"] + pv["B"]["units"]:
+        assert not any(k.startswith("_") for k in u)               # incl. _attr2_latent
+    # the rendered second-channel field IS public (it is a recoverable channel), but carries no latent id
+    a2A = DOMAINS_SPLIT["A"]["fields"]["attr2"]
+    assert all(a2A in u for u in pv["A"]["units"])
+
+
 def test_api_split():
     from fastapi.testclient import TestClient
 

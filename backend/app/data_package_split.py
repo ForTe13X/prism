@@ -29,6 +29,21 @@ The four §11 operations + their fatal traps, each guarded here:
     tradeoff: no "single LLM-voice fingerprint" leak (the §11 trap), but lower surface realism. An optional
     LLM surface layer is future work, never the truth source.
 
+Multi-channel (``channels=2``, OBSERVER §15 P2 — the "capability keystone"): with ONE recoverable channel the
+substrate can only be a coreference *baseline* — there is nothing to triangulate. ``channels=2`` renders a
+SECOND, statistically INDEPENDENT continuous channel (``attr2``, its own sha256 salt ⇒ the gate measures
+corr≈0 with channel 1). It is what lets a resolver *measure* (not assert) cross-channel convergence: do two
+independent channels, when required to AGREE, resolve twins at higher precision than either alone? That
+triangulation rests on the channels' INDEPENDENCE (uncorrelated errors, MEASURED), NOT on a claim that they
+need different recovery mechanisms. Honest scope, held to what the numbers support (an empirical warp sweep
+was run before shipping): attr2 is rendered through a per-domain MONOTONE-NONLINEAR warp and is best recovered
+by a RANK statistic (rank ≥ z-score, measured), but the warp only *degrades* z-score (~0.99→~0.89), it does
+NOT defeat it — so this is honestly a second *numeric* channel, NOT an orthogonal-mechanism or relational-
+topology channel. A topology channel recovered without routing through numeric identity remains the harder,
+genuinely-orthogonal future step. Independence + per-channel recovery are MEASURED in the gate, never assumed.
+``channels=1`` (default) is byte-identical to the pre-multichannel substrate, so the frozen axiom-gain LLM
+fixtures and every §11 guard are untouched.
+
 Deterministic: reuses ``data_synth._unit`` (sha256 → [0,1]); no ``random``, no clock. Clean-room: Prism's own
 code; the latent-KG-first *concept* is the author's own SyntheticData design (generic, no former-employer IP).
 """
@@ -40,6 +55,7 @@ SPLIT_KNOBS = {
     "n_entities": 48,     # latent-world size (the known-truth KG)
     "twin_frac": 0.25,    # fraction of entities that get a cross-domain twin (the rest are domain-private)
     "n_attr": 4,          # continuous latent attributes → the NUMERIC channel
+    "n_attr2": 3,         # continuous latent attributes → the SECOND (rank-recovered) channel (channels=2)
     "n_classes": 8,       # latent categorical class → the FINGERPRINT channel (index-aligned, disjoint vocab)
     "n_rel_tags": 12,     # relational neighbour-class vocabulary → the RELATIONAL channel
     "rel_pick": 4,        # relational tags per entity
@@ -49,13 +65,21 @@ SPLIT_KNOBS = {
 # per-domain AFFINE render of each latent attribute: vX = scale[a]·v + off[a] + noise. Different units/offsets
 # per (domain, attr) ⇒ the rendered numbers look unrelated; z-scoring within a domain removes the affine, so
 # a SEMANTIC matcher recovers the twin while an exact/surface matcher cannot. These params are NOT rendered.
+#
+# The SECOND channel (attr2, channels=2) renders v ↦ scale2·(v**pow2) + off2 + noise, a per-domain
+# MONOTONE-NONLINEAR map (pow2 domain-specific). A RANK statistic (monotone-invariant) recovers it and beats
+# z-score modestly (measured); the warp DEGRADES z-score but does not defeat it — so this is honestly a second
+# *numeric* channel, not an orthogonal mechanism. attr2's latent has its own salt ⇒ INDEPENDENT of attr (the
+# gate measures corr≈0); that independence — not the recovery statistic — is what makes convergence testable.
 DOMAINS_SPLIT = {
-    "A": {"prefix": "AX", "fields": {"attr": "metric", "cls": "category", "rel": "tags"},
+    "A": {"prefix": "AX", "fields": {"attr": "metric", "cls": "category", "rel": "tags", "attr2": "trend"},
           "scale": [10.0, 100.0, 5.0, 2.20462], "off": [50.0, 200.0, 0.0, 10.0],
+          "scale2": [4.0, 20.0, 0.7], "off2": [10.0, 100.0, 0.0], "pow2": 2.0,
           "cls_vocab": ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel"],
           "tag_vocab": ["rack", "zone", "pdu", "vlan", "blade", "psu", "nic", "bmc", "tor", "spine", "leaf", "core"]},
-    "B": {"prefix": "BQ", "fields": {"attr": "value", "cls": "kind", "rel": "labels"},
+    "B": {"prefix": "BQ", "fields": {"attr": "value", "cls": "kind", "rel": "labels", "attr2": "score"},
           "scale": [3.0, 0.5, 8.0, 1.0], "off": [1.0, 5.0, 20.0, 0.0],
+          "scale2": [1.5, 6.0, 3.0], "off2": [2.0, 0.0, 50.0], "pow2": 0.5,
           "cls_vocab": ["uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho"],
           "tag_vocab": ["fiction", "poetry", "drama", "essay", "atlas", "manual", "score", "folio", "codex", "scroll", "quire", "vellum"]},
 }
@@ -65,10 +89,14 @@ def _u(seed: str, *parts: object) -> float:
     return _unit(seed, *(str(p) for p in parts))
 
 
-def _latent_world(seed: str) -> list[dict]:
+def _latent_world(seed: str, channels: int = 1) -> list[dict]:
     """The known-truth KG: ``n_entities`` latent entities, each with a continuous attr vector, a categorical
-    class, and a relational neighbour-class set. This is the shared truth both domains render from."""
+    class, and a relational neighbour-class set. This is the shared truth both domains render from. With
+    ``channels>=2`` each entity also gets a SECOND continuous vector (``attr2``) drawn from an INDEPENDENT
+    salt ("attr2") — the substrate for the rank-recovered second channel; independence is measured, not
+    assumed. ``channels==1`` returns the byte-identical pre-multichannel world (no attr2 key)."""
     n, na = SPLIT_KNOBS["n_entities"], SPLIT_KNOBS["n_attr"]
+    na2 = SPLIT_KNOBS["n_attr2"]
     nc, nt, rp = SPLIT_KNOBS["n_classes"], SPLIT_KNOBS["n_rel_tags"], SPLIT_KNOBS["rel_pick"]
     world = []
     for k in range(n):
@@ -77,7 +105,11 @@ def _latent_world(seed: str) -> list[dict]:
         # relational fingerprint: the top ``rel_pick`` tag indices by latent affinity (a neighbour-class set)
         aff = [(_u(seed, "ent", k, "rel", t), t) for t in range(nt)]
         rel = sorted(t for _a, t in sorted(aff, reverse=True)[:rp])
-        world.append({"lid": k, "attrs": attrs, "cls": cls, "rel": rel})
+        ent = {"lid": k, "attrs": attrs, "cls": cls, "rel": rel}
+        if channels >= 2:
+            # INDEPENDENT salt ("attr2") ⇒ statistically uncorrelated with `attrs` (the gate verifies corr≈0)
+            ent["attr2"] = [_u(seed, "ent", k, "attr2", a) for a in range(na2)]
+        world.append(ent)
     return world
 
 
@@ -88,10 +120,14 @@ def _perm(seed: str, dk: str, kind: str, m: int) -> list[int]:
     return sorted(range(m), key=lambda c: _u(seed, dk, "perm", kind, c))
 
 
-def _render(seed: str, ent: dict, dk: str, local_idx: int, cls_perm: list[int], tag_perm: list[int]) -> dict:
+def _render(seed: str, ent: dict, dk: str, local_idx: int, cls_perm: list[int], tag_perm: list[int],
+            channels: int = 1) -> dict:
     """Render one latent entity into domain ``dk`` via the variant transform. The same entity becomes a
     different-looking record per domain; the latent id is NEVER written into the output, and the categorical
-    channels render through a PER-DOMAIN vocab permutation so surface position does not align across domains."""
+    channels render through a PER-DOMAIN vocab permutation so surface position does not align across domains.
+
+    With ``channels>=2`` the record also carries the ``attr2`` channel: v ↦ scale2·(v**pow2) + off2 + noise,
+    a per-domain MONOTONE-NONLINEAR warp (pow2 domain-specific) so z-score is degraded but rank recovers."""
     spec = DOMAINS_SPLIT[dk]
     noise = SPLIT_KNOBS["noise"]
     metric = []
@@ -99,7 +135,7 @@ def _render(seed: str, ent: dict, dk: str, local_idx: int, cls_perm: list[int], 
         sc, off = spec["scale"][a], spec["off"][a]
         jitter = noise * sc * (_u(seed, dk, "rn", ent["lid"], a) - 0.5)       # per-domain noise breaks exact match
         metric.append(round(sc * v + off + jitter, 3))
-    return {
+    rec = {
         "id": f"{spec['prefix']}-{local_idx:03d}",
         spec["fields"]["attr"]: metric,
         spec["fields"]["cls"]: spec["cls_vocab"][cls_perm[ent["cls"]]],       # disjoint vocab, PER-DOMAIN permuted
@@ -107,17 +143,30 @@ def _render(seed: str, ent: dict, dk: str, local_idx: int, cls_perm: list[int], 
         "_lid": ent["lid"],                                                   # eval-only (oracle); stripped from any public view
         "_cls_idx": ent["cls"], "_rel_idx": ent["rel"], "_attr_latent": ent["attrs"],
     }
+    if channels >= 2:
+        p = spec["pow2"]
+        trend = []
+        for a, v in enumerate(ent["attr2"]):
+            sc2, off2 = spec["scale2"][a], spec["off2"][a]
+            warped = v ** p                                                   # v∈[0,1] ⇒ strictly monotone
+            jitter2 = noise * sc2 * (_u(seed, dk, "rn2", ent["lid"], a) - 0.5)
+            trend.append(round(sc2 * warped + off2 + jitter2, 3))
+        rec[spec["fields"]["attr2"]] = trend
+        rec["_attr2_latent"] = ent["attr2"]                                  # eval-only: independence/oracle checks
+    return rec
 
 
-def generate_split(seed: str) -> dict:
+def generate_split(seed: str, channels: int = 1) -> dict:
     """Build the latent world, split it into two domains with honest sparsity, and return the eval-only
-    twin map (ground truth) + latents (oracle). Deterministic.
+    twin map (ground truth) + latents (oracle). Deterministic. ``channels`` selects how many independent
+    recoverable channels each record carries (1 = numeric only, byte-identical to the pre-multichannel
+    substrate; 2 = numeric + rank-recovered attr2 for the measured-convergence bench, OBSERVER §15 P2).
 
     Leak guards (OBSERVER §13 review): the two domains' unit orders are INDEPENDENTLY shuffled, so a twin's
     (a_idx, b_idx) are uncorrelated (no diagonal id leak); and each domain renders categories through its own
     vocab permutation, so surface position does not align across domains.
     """
-    world = _latent_world(seed)
+    world = _latent_world(seed, channels)
     n = len(world)
     nc, nt = SPLIT_KNOBS["n_classes"], SPLIT_KNOBS["n_rel_tags"]
     n_twin = max(1, int(round(n * SPLIT_KNOBS["twin_frac"])))
@@ -137,8 +186,8 @@ def generate_split(seed: str) -> dict:
     B_lids = [B_lids[j] for j in sorted(range(len(B_lids)), key=lambda i: _u(seed, "ordB", i))]
     cpA, cpB = _perm(seed, "A", "cls", nc), _perm(seed, "B", "cls", nc)
     tpA, tpB = _perm(seed, "A", "tag", nt), _perm(seed, "B", "tag", nt)
-    A_units = [_render(seed, world[k], "A", j, cpA, tpA) for j, k in enumerate(A_lids)]
-    B_units = [_render(seed, world[k], "B", j, cpB, tpB) for j, k in enumerate(B_lids)]
+    A_units = [_render(seed, world[k], "A", j, cpA, tpA, channels) for j, k in enumerate(A_lids)]
+    B_units = [_render(seed, world[k], "B", j, cpB, tpB, channels) for j, k in enumerate(B_lids)]
     a_pos = {k: j for j, k in enumerate(A_lids)}
     b_pos = {k: j for j, k in enumerate(B_lids)}
     twin_map = sorted((a_pos[k], b_pos[k]) for k in twinned)
