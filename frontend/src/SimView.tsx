@@ -24,7 +24,7 @@ function defaultTarget(spec: Spec): { entityType: string; attribute: string } | 
   return null;
 }
 
-export default function SimView({ spec, focusEntityType }: { spec: Spec; focusEntityType?: string }) {
+export default function SimView({ spec, focusEntityType, onJumpToGraph }: { spec: Spec; focusEntityType?: string; onJumpToGraph?: (entityType: string) => void }) {
   const target0 = useMemo(() => defaultTarget(spec), [spec]);
   const [entityType, setEntityType] = useState(target0?.entityType ?? "");
   const [attribute, setAttribute] = useState(target0?.attribute ?? "");
@@ -186,6 +186,11 @@ export default function SimView({ spec, focusEntityType }: { spec: Spec; focusEn
           <button className="pr-sim-add" onClick={addScenario}>
             ＋ 加 what-if 情景
           </button>
+          {onJumpToGraph && entityType && (
+            <button className="pr-backlink" onClick={() => onJumpToGraph(entityType)}>
+              ← 看该实体的关系(本体图谱)
+            </button>
+          )}
         </div>
 
         {scenarios.length > 0 && (

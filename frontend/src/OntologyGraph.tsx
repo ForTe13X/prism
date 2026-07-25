@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchGraph } from "./api";
 import { graphHeight, layoutGraph, statusValue } from "./graph";
 import type { Entity, Graph, GraphNode, Spec } from "./types";
@@ -48,13 +48,14 @@ function NodeDetail({ entity, node, onJumpToSim, onJumpToPolicy }: {
   );
 }
 
-export default function OntologyGraph({ spec, frame, onJumpToSim, onJumpToPolicy }: {
-  spec: Spec; frame?: number;
+export default function OntologyGraph({ spec, frame, focusEntityType, onJumpToSim, onJumpToPolicy }: {
+  spec: Spec; frame?: number; focusEntityType?: string;
   onJumpToSim?: (entityType: string) => void; onJumpToPolicy?: (entityType: string) => void;
 }) {
   const [graph, setGraph] = useState<Graph | null>(null);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
+  const appliedFocus = useRef<string | undefined>(undefined);
 
   // reset the (potentially stale) graph + selection when the domain changes; keep the old graph on
   // mere frame changes so scrubbing recolours in place without a flash.
@@ -62,6 +63,7 @@ export default function OntologyGraph({ spec, frame, onJumpToSim, onJumpToPolicy
     setGraph(null);
     setError("");
     setSelected(null);
+    appliedFocus.current = undefined;
   }, [spec.id]);
 
   useEffect(() => {
@@ -85,6 +87,18 @@ export default function OntologyGraph({ spec, frame, onJumpToSim, onJumpToPolicy
   );
 
   const nodes = graph?.nodes ?? [];
+
+  // cross-tab deep link (sim/policy → here): when another tab asks "why / show relations" for an entity,
+  // select the first node of that type once the graph is loaded. Guarded by appliedFocus so scrubbing the
+  // replay slider (which reloads `graph`) never re-hijacks the user's manual selection.
+  useEffect(() => {
+    if (!focusEntityType || focusEntityType === appliedFocus.current) return;
+    const match = nodes.find((n) => n.entity_type === focusEntityType);
+    if (!match) return; // graph not loaded yet — retries when nodes populate
+    appliedFocus.current = focusEntityType;
+    setSelected(match.id);
+  }, [focusEntityType, nodes]);
+
   const height = graphHeight(nodes, typeOrder);
   const pos = useMemo(() => layoutGraph(nodes, typeOrder, { width: W, height, padX: 90, padY: 44 }), [
     nodes,

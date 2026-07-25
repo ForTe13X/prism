@@ -32,7 +32,7 @@ function triggerValue(attr?: Attribute): number {
   return Math.round(((lo + hi) / 2) * 10) / 10;
 }
 
-export default function PolicyView({ spec, focusEntityType }: { spec: Spec; focusEntityType?: string }) {
+export default function PolicyView({ spec, focusEntityType, onJumpToGraph }: { spec: Spec; focusEntityType?: string; onJumpToGraph?: (entityType: string) => void }) {
   const target0 = useMemo(() => defaultTarget(spec), [spec]);
   const polId = useRef(1);
   const ruleId = useRef(1);
@@ -276,6 +276,11 @@ export default function PolicyView({ spec, focusEntityType }: { spec: Spec; focu
           <button className="pr-sim-add" onClick={addPolicy} disabled={policies.length >= 4}>
             ＋ 加候选策略
           </button>
+          {onJumpToGraph && entityType && (
+            <button className="pr-backlink" onClick={() => onJumpToGraph(entityType)}>
+              ← 看该实体的关系(本体图谱)
+            </button>
+          )}
         </div>
 
         <div className="pr-compile">
