@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchGraph } from "./api";
+import { rowIndexOf } from "./cockpitFocus";
 import { graphHeight, layoutGraph, statusValue } from "./graph";
 import type { CockpitFocus, Entity, Graph, GraphNode, Spec } from "./types";
 import { renderWidget, statusTone } from "./widgets";
@@ -215,7 +216,7 @@ export default function OntologyGraph({ spec, frame, focus, onJumpToSim, onJumpT
             <NodeDetail
               entity={selectedEntity}
               node={selectedNode}
-              rowIndex={nodes.filter((n) => n.entity_type === selectedNode.entity_type).findIndex((n) => n.id === selectedNode.id)}
+              rowIndex={rowIndexOf(nodes, selectedNode)}
               onJumpToSim={onJumpToSim}
               onJumpToPolicy={onJumpToPolicy}
             />

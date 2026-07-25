@@ -6,6 +6,7 @@ import OntologyGraph from "./OntologyGraph";
 import PolicyView from "./PolicyView";
 import SimView from "./SimView";
 import { frameLabel, stepUnit } from "./time";
+import { mergeFocusLabel } from "./cockpitFocus";
 import type { CockpitFocus, Entity, Row, Spec, Temporal, View } from "./types";
 import { renderWidget } from "./widgets";
 
@@ -180,10 +181,7 @@ export default function Cockpit({ spec }: { spec: Spec }) {
   // the specific instance currently being "walked" across why/future/compare — drives the breadcrumb
   const [focusInstance, setFocusInstance] = useState<CockpitFocus | undefined>(undefined);
   // reverse jumps (from sim/policy) may omit the display label — keep the prior one if the instance matches
-  const withLabel = (f: CockpitFocus): CockpitFocus =>
-    f.label
-      ? f
-      : { ...f, label: focusInstance && focusInstance.entityType === f.entityType && focusInstance.rowIndex === f.rowIndex ? focusInstance.label : undefined };
+  const withLabel = (f: CockpitFocus): CockpitFocus => mergeFocusLabel(focusInstance, f);
   const jumpToGraph = (f: CockpitFocus) => { const g = withLabel(f); setFocusInstance(g); setGraphFocus(g); setActiveId(GRAPH_TAB); };
   const jumpToSim = (f: CockpitFocus) => { const g = withLabel(f); setFocusInstance(g); setSimFocus(g); setActiveId(SIM_TAB); };
   const jumpToPolicy = (f: CockpitFocus) => { const g = withLabel(f); setFocusInstance(g); setPolicyFocus(g); setActiveId(POLICY_TAB); };
@@ -283,13 +281,13 @@ export default function Cockpit({ spec }: { spec: Spec }) {
           <div className="pr-breadcrumb">
             <span className="pr-bc-label">走查 <b>{fe.icon} {name}</b>:</span>
             {showGraphTab && (
-              <button className={isGraph ? "pr-bc-chip is-active" : "pr-bc-chip"} onClick={() => jumpToGraph(focusInstance)}>🕸 关系</button>
+              <button className={isGraph ? "pr-bc-chip is-active" : "pr-bc-chip"} aria-current={isGraph ? "page" : undefined} onClick={() => jumpToGraph(focusInstance)}>🕸 关系</button>
             )}
             {showSimTab && (
-              <button className={isSim ? "pr-bc-chip is-active" : "pr-bc-chip"} onClick={() => jumpToSim(focusInstance)}>🔮 未来</button>
+              <button className={isSim ? "pr-bc-chip is-active" : "pr-bc-chip"} aria-current={isSim ? "page" : undefined} onClick={() => jumpToSim(focusInstance)}>🔮 未来</button>
             )}
             {showSimTab && (
-              <button className={isPolicy ? "pr-bc-chip is-active" : "pr-bc-chip"} onClick={() => jumpToPolicy(focusInstance)}>🧭 对比</button>
+              <button className={isPolicy ? "pr-bc-chip is-active" : "pr-bc-chip"} aria-current={isPolicy ? "page" : undefined} onClick={() => jumpToPolicy(focusInstance)}>🧭 对比</button>
             )}
             <button className="pr-bc-clear" onClick={() => setFocusInstance(undefined)} title="清除聚焦">✕</button>
           </div>
