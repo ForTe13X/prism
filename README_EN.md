@@ -21,6 +21,10 @@ A 19-second tour: timeline scrubbing → zero-code domain switch (the theme re-r
 
 ![Prism cockpit generated from a spec](docs/media/readme_cockpit.png)
 
+The cockpit stitches one entity's decision story into a single thread: revisit its **past** (recent frames that have already happened), explore its **future** (a simulation projection), **compare** candidate policies, then return to its **relations** (the graph) to see why. A breadcrumb follows the journey, making "past → future → compare → why" read as one continuous story. The past leg remains labeled as realized frames, while the future remains explicitly a deterministic, synthetic illustration—not a measurement. The two are never blurred into a measured forecast.
+
+![Decision story: one entity walked through past → future → compare → relations, with a breadcrumb](docs/media/decision-trilogy.gif)
+
 Prism also includes a cross-domain nexus lab. Two datasets are drawn as two record galaxies; only links passing evidence and significance checks are highlighted.
 
 ![Nexus galaxy with statistically gated links](docs/media/readme_nexus_galaxy.png)
