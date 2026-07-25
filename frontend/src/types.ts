@@ -448,3 +448,40 @@ export interface SplitAblation {
   resolver_accuracy: { link_precision: number; link_recall: number; answer_f1_mean: number };
   honest_verdict: string;
 }
+
+// Two-channel MEASURED convergence on the split substrate (OBSERVER §15 P2 — the "capability keystone").
+// A P/R/F1 triple for one resolution strategy.
+export interface PRF {
+  precision: number;
+  recall: number;
+  f1: number;
+}
+export interface SplitConvergenceReadiness {
+  seeds: number;
+  n_twins: number;
+  channel1_zscore_auc: number;
+  channel2_rank_auc: number;
+  channel2_zscore_auc: number; // honest record: the warp DEGRADES z but does not defeat it (2nd numeric channel)
+  cross_channel_corr: number; // the load-bearing property — measured ≈0
+  miss_rate: { channel1: number; channel2: number; joint_observed: number; joint_if_independent: number };
+  checks: Record<string, boolean>;
+  converge_ready: boolean;
+  note: string;
+}
+export interface SplitConvergenceResult {
+  seeds: number;
+  gates: { channel1: number; channel2: number };
+  strategies: { channel1: PRF; channel2: PRF; agreement: PRF; union: PRF };
+  verdict: {
+    agreement_precision: number;
+    best_single_channel_precision: number;
+    agreement_raises_precision: boolean;
+    agreement_strictly_raises_precision: boolean;
+    recall_cost: number;
+  };
+  note: string;
+}
+export interface SplitConvergence {
+  readiness: SplitConvergenceReadiness;
+  result: SplitConvergenceResult;
+}

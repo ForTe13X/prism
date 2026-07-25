@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { fetchAxiomProtocol, fetchSplitAblation } from "./api";
+import { fetchAxiomProtocol, fetchSplitAblation, fetchSplitConvergence } from "./api";
 import { parseFrac, pct, splitModels, splitPair } from "./axiomgain";
-import type { AxiomProtocol, SplitAblation } from "./types";
+import type { AxiomProtocol, PRF, SplitAblation, SplitConvergence } from "./types";
 
 // The surviving, citable line (OBSERVER §12): structured semantic foundation vs bare RAG. This lab tab
 // surfaces the two honest results — Track 2 (cross-model token-savings frontier) and the split-substrate
@@ -86,6 +86,65 @@ function Split({ ab }: { ab: SplitAblation }) {
         );
       })}
       <p className="pr-ag-verdict">{ab.honest_verdict}</p>
+    </section>
+  );
+}
+
+// ④ Two-channel MEASURED convergence (OBSERVER §15 P2 — the "capability keystone"). With ONE recoverable
+// channel the split is only a coreference baseline (nothing to triangulate). A SECOND, MEASURED-independent
+// channel (corr≈0) lets us TEST convergence: requiring both channels to agree filters one channel's false
+// positives with the other's independent evidence ⇒ precision rises, recall falls (the triangulation tradeoff).
+// Honesty rides on-screen: channel 2 is a 2nd NUMERIC channel (rank≳z, warp only degrades z), NOT an orthogonal
+// mechanism; the recall cost is shown; and the coupling is known-truth but CONSTRUCTED (not nexus / real).
+function Convergence() {
+  const [cv, setCv] = useState<SplitConvergence | null>(null);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    let cancelled = false;
+    fetchSplitConvergence()
+      .then((c) => !cancelled && setCv(c))
+      .catch((e) => !cancelled && setErr(String(e)));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  if (err) return <p className="pr-error">加载失败:{err}（先启动后端 :8200）</p>;
+  if (!cv) return <p className="pr-muted">加载中…（跑 40 seed 的两通道解析 + 独立性度量）</p>;
+  const { readiness: rd, result: rs } = cv;
+  const S = rs.strategies;
+  const rows: { key: string; label: string; prf: PRF; hero?: boolean }[] = [
+    { key: "channel1", label: "通道① 数值 (z-score)", prf: S.channel1 },
+    { key: "channel2", label: "通道② 秩 (rank)", prf: S.channel2 },
+    { key: "agreement", label: "两通道一致 (agreement)", prf: S.agreement, hero: true },
+    { key: "union", label: "任一通道 (union)", prf: S.union },
+  ];
+  return (
+    <section className="pr-ag-card">
+      <h3>
+        ④ 独立通道<b>三角测量</b> · 可<b>测</b>的收敛（非断言）
+      </h3>
+      <p className="pr-ag-sub">
+        同一实体被切成两条 <b>实测独立</b> 的跨域通道（相关系数 corr={rd.cross_channel_corr.toFixed(3)}≈0）;要求两条
+        <b>都</b> 指向同一孪生 → 精度从 {S.channel1.precision.toFixed(3)} 抬到{" "}
+        <b>{S.agreement.precision.toFixed(3)}</b>,代价是 recall 掉 {rs.verdict.recall_cost.toFixed(2)}(三角测量的
+        经典取舍,照实报;union 买相反的取舍——recall 高、精度低)。
+      </p>
+      <div className="pr-ag-conv">
+        {rows.map((r) => (
+          <div className={r.hero ? "pr-ag-convrow is-hero" : "pr-ag-convrow"} key={r.key}>
+            <div className="pr-ag-convname">{r.label}</div>
+            <Bar frac={r.prf.precision} kind={r.hero ? "axiom" : "naive"} label={`精度 ${r.prf.precision.toFixed(3)}`} />
+            <Bar frac={r.prf.recall} kind="qual-weak" label={`recall ${r.prf.recall.toFixed(3)}`} />
+          </div>
+        ))}
+      </div>
+      <p className="pr-ag-conv-meta">
+        就绪性(实测非假设):通道① AUC {rd.channel1_zscore_auc.toFixed(3)} · 通道② rank-AUC{" "}
+        {rd.channel2_rank_auc.toFixed(3)}(z-AUC {rd.channel2_zscore_auc.toFixed(3)}——warp 只<b>削弱</b> z、未击垮 ⇒
+        第二条是<b>数值</b>通道,非正交机制)· 失败近独立(联合漏 {rd.miss_rate.joint_observed.toFixed(3)} vs 独立期望{" "}
+        {rd.miss_rate.joint_if_independent.toFixed(3)})。
+      </p>
+      <p className="pr-ag-verdict">{rs.note}</p>
     </section>
   );
 }
@@ -318,7 +377,7 @@ function ExecSummary({ proto, split }: { proto: AxiomProtocol; split: SplitAblat
   );
 }
 
-type SubTab = "plain" | "tok" | "enable" | "cap";
+type SubTab = "plain" | "tok" | "enable" | "converge" | "cap";
 
 export default function AxiomGainView() {
   const [proto, setProto] = useState<AxiomProtocol | null>(null);
@@ -339,6 +398,7 @@ export default function AxiomGainView() {
     { id: "plain", label: "📋 摘要 · 架构/PM 视角" },
     { id: "tok", label: "① 成本：省 token（技术）" },
     { id: "enable", label: "② 能力：enablement（技术）" },
+    { id: "converge", label: "④ 收敛：独立通道三角测量" },
     { id: "cap", label: "③ 能力前沿：剪刀叉（H2）" },
   ];
 
@@ -363,6 +423,7 @@ export default function AxiomGainView() {
           {tab === "plain" && <ExecSummary proto={proto} split={split} />}
           {tab === "tok" && <Protocol p={proto} />}
           {tab === "enable" && <Split ab={split} />}
+          {tab === "converge" && <Convergence />}
           {tab === "cap" && <CapGain p={proto} />}
           {tab !== "plain" && (
             <p className="pr-ag-foot">

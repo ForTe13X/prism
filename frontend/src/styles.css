@@ -369,6 +369,14 @@ body {
 .pr-ag-save { font-size: 11px; font-weight: 400; color: var(--accent); }
 .pr-ag-trunc { grid-column: 2 / 4; font-size: 11px; color: var(--warn); }
 
+/* ④ two-channel convergence: the agreement row is the hero (its precision bar is the "money" lift) */
+.pr-ag-conv { margin-top: 2px; }
+.pr-ag-convrow { display: grid; grid-template-columns: 168px 1fr 1fr; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); }
+.pr-ag-convrow.is-hero { background: color-mix(in srgb, var(--good) 8%, transparent); border-radius: 8px; padding: 8px; border-top-color: color-mix(in srgb, var(--good) 30%, var(--line)); }
+.pr-ag-convname { font-size: 12px; font-weight: 600; }
+.pr-ag-convrow.is-hero .pr-ag-convname { color: var(--good); font-weight: 700; }
+.pr-ag-conv-meta { color: var(--muted); font-size: 11.5px; line-height: 1.55; margin: 10px 0 0; }
+
 /* ── Nested analysis sub-tabs + 说人话 (plain-language for non-technical readers) ──────────────── */
 .pr-ag-subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
 .pr-ag-subtab { font: inherit; font-size: 12.5px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--muted); cursor: pointer; }

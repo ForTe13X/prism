@@ -17,6 +17,7 @@ import type {
   Spec,
   SpecSummary,
   SplitAblation,
+  SplitConvergence,
   Temporal,
 } from "./types";
 
@@ -110,3 +111,7 @@ export const fetchAxiomProtocol = (sourceId: string, includeH2Extra = false) =>
 
 // Cross-domain coreference ablation on the split substrate (naive-RAG vs resolver-axiom-RAG).
 export const fetchSplitAblation = () => getJSON<SplitAblation>("/api/split/ablation");
+
+// Two-channel MEASURED convergence on the split substrate: readiness (channels recover + are independent)
+// + result (channel-1 / channel-2 / agreement resolvers — does independent-channel agreement raise precision?).
+export const fetchSplitConvergence = () => getJSON<SplitConvergence>("/api/split/convergence");

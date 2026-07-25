@@ -62,4 +62,13 @@ describe("caveat-text tripwire", () => {
     expect(axiomRendered).toContain("response_format"); // names WHY (the model supports none)
     expect(axiomRendered).toContain("实测"); // the win: H2b token saving is MEASURED on a real API, not inferred
   });
+
+  it("the ④ convergence panel keeps its triangulation + not-orthogonal + recall-cost caveats", () => {
+    // OBSERVER §15 P2: independent-channel AGREEMENT raises precision — but (a) the 2nd channel is still a
+    // NUMERIC channel (rank≳z, the warp only degrades z), never an orthogonal mechanism, and (b) the precision
+    // lift COSTS recall. Both must ride on-screen so the result can't be softened into "convergence solved".
+    expect(axiomRendered).toContain("三角测量"); // agreement = measured triangulation, not an assertion
+    expect(axiomRendered).toContain("非正交机制"); // channel 2 honest limit: 2nd numeric channel, not orthogonal
+    expect(axiomRendered).toContain("recall 掉"); // the precision lift's recall COST is shown, not hidden
+  });
 });
