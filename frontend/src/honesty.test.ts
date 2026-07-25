@@ -10,7 +10,9 @@ const axiom = SRC["./AxiomGainView.tsx"];
 // Strip /* */ and whole-line // comments so a caveat that survives only inside a comment can't satisfy the
 // tripwire — the strings must appear in RENDERED JSX, not a doc-comment (anchored // avoids eating "https://" etc.)
 const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const sim = SRC["./SimView.tsx"];
 const axiomRendered = stripComments(axiom);
+const simRendered = stripComments(sim);
 
 describe("caveat-text tripwire", () => {
   it("NexusView keeps collapse + ceiling + single-view + dual-control caveats", () => {
@@ -40,6 +42,16 @@ describe("caveat-text tripwire", () => {
     expect(axiomRendered).toContain("Spearman"); // read the directional rank corr, not the brittle monotone bool
     expect(axiomRendered).toContain("内点、非更强模型"); // qwen3.6 wobble is RENDERED + disclosed, not pruned (DON'T #4)
     expect(axiomRendered).toContain("推断"); // the flat-line's frontier continuation is inference (drawn dashed), not measured
+  });
+
+  it("SimView keeps the past-vs-future honesty split (realized history is never blurred into the forecast)", () => {
+    // The decision-story 'past' leg (OBSERVER §15 P2) draws one instance's realized history BESIDE its
+    // forecast band. §5 honesty: the two must never糊成 a "measured forecast". Lock both labels at the source
+    // so a "tidy the copy" edit can't drop the realized-frames tag or soften the not-measured forecast label.
+    expect(simRendered).toContain("近况"); // the past leg exists (recent already-happened frames)
+    expect(simRendered).toContain("实际"); // past frames tagged REALIZED — distinct from the projected band
+    expect(simRendered).toContain("非实测"); // the forecast stays labeled NOT-measured
+    expect(simRendered).toContain("确定性合成示意"); // ...deterministic-synthetic projection, never a real prediction
   });
 
   it("the deepseek API corroboration point discloses its $≠0-freeze + prompt-JSON provenance", () => {
