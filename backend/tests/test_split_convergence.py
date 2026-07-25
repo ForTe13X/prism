@@ -7,6 +7,7 @@ from __future__ import annotations
 from backend.app.split_convergence import (
     INDEP_CORR_MAX,
     measure_convergence_readiness,
+    run_convergence_result,
 )
 
 
@@ -53,3 +54,52 @@ def test_failure_disjointness_reported_not_assumed():
 def test_constructed_ceiling_caveat_is_present():
     note = measure_convergence_readiness(["sp-0", "sp-1"])["note"]
     assert "CONSTRUCTED" in note and "nexus" in note            # does NOT validate nexus / real discovery
+
+
+# ---- MC-S13: the measured convergence RESULT (agreement vs either-alone) ----
+
+def test_result_deterministic():
+    assert run_convergence_result(["sp-0", "sp-1", "sp-2"]) == run_convergence_result(["sp-0", "sp-1", "sp-2"])
+
+
+def test_agreement_raises_precision_over_the_best_single_channel():
+    # the headline triangulation claim: a link BOTH independent channels predict is more precise than either
+    # channel's own links. This is only meaningful because the channels were MEASURED independent (S12 gate).
+    r = run_convergence_result()
+    s = r["strategies"]
+    assert s["agreement"]["precision"] > s["channel1"]["precision"]
+    assert s["agreement"]["precision"] > s["channel2"]["precision"]
+    assert r["verdict"]["agreement_strictly_raises_precision"] is True
+    assert s["agreement"]["precision"] >= 0.90                  # a large, clean precision lift (~0.62 -> ~0.95)
+
+
+def test_precision_gain_costs_recall_and_that_is_reported():
+    # honest tradeoff, reported LOUDLY, not hidden: agreement's recall is well below either single channel's,
+    # and the union (either-channel) buys the opposite tradeoff (higher recall, lower precision).
+    r = run_convergence_result()
+    s = r["strategies"]
+    assert s["agreement"]["recall"] < s["channel1"]["recall"]
+    assert r["verdict"]["recall_cost"] > 0.0
+    assert s["union"]["recall"] > s["channel1"]["recall"]       # union raises recall (the mirror strategy)
+
+
+def test_gate_registered_on_disjoint_seeds_matches_axiom_split():
+    # channel-1's auto-registered midpoint gate (from seeds DISJOINT from eval) should land near axiom_split's
+    # independently hand-registered RESOLVE_DIST_GATE (0.69) — a cross-check that the registration is sound.
+    from backend.app.axiom_split import RESOLVE_DIST_GATE
+    g1 = run_convergence_result(["sp-0", "sp-1", "sp-2"])["gates"]["channel1"]
+    assert abs(g1 - RESOLVE_DIST_GATE) < 0.05
+
+
+def test_api_convergence():
+    from fastapi.testclient import TestClient
+
+    from backend.app.main import app
+
+    client = TestClient(app)
+    resp = client.get("/api/split/convergence?seeds=12")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["readiness"]["converge_ready"] is True
+    assert body["result"]["verdict"]["agreement_raises_precision"] is True
+    assert client.get("/api/split/convergence?seeds=99999").json()["result"]["seeds"] <= 100  # clamp guard

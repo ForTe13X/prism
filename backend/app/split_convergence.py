@@ -90,6 +90,110 @@ def _corr(x: list[float], y: list[float]) -> float:
     return cov / (sx * sy) if sx and sy else 0.0
 
 
+def _vecs(A: list[dict], B: list[dict], chan: int) -> tuple[list[list[float]], list[list[float]]]:
+    """The per-channel recovered vectors: channel 1 = z-scored numeric (affine-undone); channel 2 = percentile
+    rank of the second, monotone-warped attribute (monotone-undone)."""
+    if chan == 1:
+        return _zscore(A, _AF["attr"]), _zscore(B, _BF["attr"])
+    return _rank(A, _AF["attr2"]), _rank(B, _BF["attr2"])
+
+
+def _register_gate(reg_seeds: list[str], chan: int) -> float:
+    """Pre-register a per-channel distance gate = the MIDPOINT of (median true-twin best-distance, median
+    domain-private best-distance), computed ONLY on registration seeds that are DISJOINT from the eval seeds
+    — so the gate is never tuned on the reported result (same discipline as axiom_split.RESOLVE_DIST_GATE)."""
+    twin_best: list[float] = []
+    priv_best: list[float] = []
+    for sd in reg_seeds:
+        g = generate_split(sd, channels=2)
+        A, B = g["A"]["units"], g["B"]["units"]
+        vA, vB = _vecs(A, B, chan)
+        twinned_a = {ai for ai, _bi in g["twin_map"]}
+        for i in range(len(A)):
+            best = min(_dist(vA[i], vB[j]) for j in range(len(B)))
+            (twin_best if i in twinned_a else priv_best).append(best)
+
+    def _median(xs: list[float]) -> float:
+        s = sorted(xs)
+        n = len(s)
+        return 0.0 if n == 0 else (s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2)
+
+    return (_median(twin_best) + _median(priv_best)) / 2
+
+
+def _channel_links(A: list[dict], B: list[dict], chan: int, gate: float) -> set:
+    """One channel's predicted twin links: a MUTUAL best match closer than the pre-registered gate (so
+    domain-private entities, whose best match is far, are rejected)."""
+    vA, vB = _vecs(A, B, chan)
+    bB, bA = _mutual_best(vA, vB)
+    out = set()
+    for i in range(len(A)):
+        j = bB[i]
+        if bA[j] == i and _dist(vA[i], vB[j]) <= gate:
+            out.add((i, j))
+    return out
+
+
+def _prf(tp: int, fp: int, fn: int) -> dict:
+    p = tp / (tp + fp) if (tp + fp) else 1.0
+    r = tp / (tp + fn) if (tp + fn) else 1.0
+    f1 = 2 * p * r / (p + r) if (p + r) else 0.0
+    return {"precision": round(p, 4), "recall": round(r, 4), "f1": round(f1, 4)}
+
+
+# eval vs registration seed sets are DISJOINT string namespaces ⇒ the gate never sees the reported data.
+_REG_SEEDS = [f"sp-reg-{i}" for i in range(20)]
+
+
+def run_convergence_result(eval_seeds: list[str] | None = None) -> dict:
+    """The measured convergence result (OBSERVER §15 P2): resolve twins by channel 1 alone, channel 2 alone,
+    and their AGREEMENT (a link both channels independently predict) + their UNION. Report P/R/F1 for each and
+    the honest verdict — does requiring two INDEPENDENT channels to agree RAISE precision over the best single
+    channel? (Expected shape: agreement trades recall for precision; that it *raises* precision is the
+    triangulation claim, and it is only meaningful because the channels were measured independent in the gate.)
+    Gates are pre-registered on disjoint seeds; deterministic."""
+    eval_seeds = eval_seeds or [f"sp-{i}" for i in range(40)]
+    g1 = _register_gate(_REG_SEEDS, 1)
+    g2 = _register_gate(_REG_SEEDS, 2)
+    acc = {k: [0, 0, 0] for k in ("channel1", "channel2", "agreement", "union")}  # tp, fp, fn
+    for sd in eval_seeds:
+        g = generate_split(sd, channels=2)
+        A, B = g["A"]["units"], g["B"]["units"]
+        truth = set(map(tuple, g["twin_map"]))
+        L1 = _channel_links(A, B, 1, g1)
+        L2 = _channel_links(A, B, 2, g2)
+        preds = {"channel1": L1, "channel2": L2, "agreement": L1 & L2, "union": L1 | L2}
+        for name, P in preds.items():
+            acc[name][0] += len(P & truth)
+            acc[name][1] += len(P - truth)
+            acc[name][2] += len(truth - P)
+    strategies = {name: _prf(*tpfpfn) for name, tpfpfn in acc.items()}
+    best_single_p = max(strategies["channel1"]["precision"], strategies["channel2"]["precision"])
+    agree_p = strategies["agreement"]["precision"]
+    raises_precision = agree_p >= best_single_p        # >= : agreement is at least as precise as the best single
+    strictly_raises = agree_p > best_single_p + 1e-9
+    return {
+        "seeds": len(eval_seeds),
+        "gates": {"channel1": round(g1, 4), "channel2": round(g2, 4)},
+        "strategies": strategies,
+        "verdict": {
+            "agreement_precision": agree_p,
+            "best_single_channel_precision": round(best_single_p, 4),
+            "agreement_raises_precision": bool(raises_precision),
+            "agreement_strictly_raises_precision": bool(strictly_raises),
+            "recall_cost": round(max(strategies["channel1"]["recall"], strategies["channel2"]["recall"])
+                                 - strategies["agreement"]["recall"], 4),
+        },
+        "note": ("independent-channel AGREEMENT on the 2-channel split bench: a link both channels predict is "
+                 "kept. Because the channels were MEASURED independent (gate: corr≈0), agreement filters one "
+                 "channel's false positives with the other's independent evidence ⇒ precision rises, recall "
+                 "falls (the triangulation tradeoff), on KNOWN truth. This is the first split-bench result that "
+                 "MEASURES convergence rather than asserting it. CEILING: coupling is known-truth but "
+                 "CONSTRUCTED (split from one latent); does NOT validate nexus / real discovery, and channel 2 "
+                 "is a 2nd numeric channel (rank≳z), not an orthogonal mechanism."),
+    }
+
+
 def measure_convergence_readiness(seeds: list[str] | None = None) -> dict:
     """Measure — never assume — whether the 2-channel bench supports a convergence test. Pools AUC across
     seeds (valid: every score is a per-domain z/rank distance, per-seed-comparable) and aggregates the

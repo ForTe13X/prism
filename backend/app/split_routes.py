@@ -6,6 +6,7 @@ from fastapi import APIRouter
 
 from .benchmark_split import run_split_ablation
 from .data_package_split import generate_split, public_view
+from .split_convergence import measure_convergence_readiness, run_convergence_result
 from .split_gate import run_split_gate
 
 split_router = APIRouter(prefix="/api/split", tags=["split"])
@@ -32,3 +33,13 @@ def split_ablation() -> dict:
     deterministic twin resolver pre-joined) on a cross-domain coreference task. Fixtures only — the
     resolver accuracy (LLM-free) is reported too (it bounds axiom-RAG quality)."""
     return run_split_ablation()
+
+
+@split_router.get("/convergence")
+def split_convergence(seeds: int = 40) -> dict:
+    """Two-channel MEASURED convergence (OBSERVER §15 P2). `readiness` proves the bench supports a convergence
+    test (both channels recover, are independent, fail ~independently); `result` resolves twins by channel 1,
+    channel 2, and their AGREEMENT, showing independent-channel agreement RAISES precision (recall traded).
+    Honest ceiling: known-truth but CONSTRUCTED coupling — does NOT validate nexus / real discovery."""
+    ss = [f"sp-{i}" for i in range(max(1, min(seeds, 100)))]   # clamp: bounded public GET
+    return {"readiness": measure_convergence_readiness(ss), "result": run_convergence_result(ss)}
