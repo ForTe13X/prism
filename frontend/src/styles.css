@@ -443,3 +443,18 @@ body {
   color: var(--muted); background: transparent; border: 1px dashed var(--line); border-radius: 8px;
 }
 .pr-backlink:hover { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+/* decision-trilogy breadcrumb — walk one entity across why/future/compare (the stitch made legible) */
+.pr-breadcrumb {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; padding: 8px 12px;
+  background: color-mix(in srgb, var(--accent) 5%, var(--panel)); border: 1px solid var(--line);
+  border-left: 3px solid var(--accent); border-radius: 8px; font-size: 13px;
+}
+.pr-bc-label { color: var(--muted); } .pr-bc-label b { color: var(--ink); }
+.pr-bc-chip {
+  font: inherit; font-size: 12.5px; padding: 4px 11px; cursor: pointer; color: var(--muted);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+}
+.pr-bc-chip:hover { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.pr-bc-chip.is-active { color: #fff; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+.pr-bc-clear { margin-left: auto; font: inherit; padding: 2px 8px; cursor: pointer; color: var(--muted); background: none; border: 0; border-radius: 6px; }
+.pr-bc-clear:hover { color: var(--bad); background: rgba(0,0,0,0.03); }

@@ -177,10 +177,11 @@ export default function Cockpit({ spec }: { spec: Spec }) {
   const [simFocus, setSimFocus] = useState<string | undefined>(undefined);
   const [policyFocus, setPolicyFocus] = useState<string | undefined>(undefined);
   const [graphFocus, setGraphFocus] = useState<string | undefined>(undefined);
-  const jumpToGraph = (entityType: string) => {
-    setGraphFocus(entityType);
-    setActiveId(GRAPH_TAB);
-  };
+  // the entity currently being "walked" across why/future/compare — drives the breadcrumb
+  const [focusEntity, setFocusEntity] = useState<string | undefined>(undefined);
+  const jumpToGraph = (t: string) => { setFocusEntity(t); setGraphFocus(t); setActiveId(GRAPH_TAB); };
+  const jumpToSim = (t: string) => { setFocusEntity(t); setSimFocus(t); setActiveId(SIM_TAB); };
+  const jumpToPolicy = (t: string) => { setFocusEntity(t); setPolicyFocus(t); setActiveId(POLICY_TAB); };
 
   // reset to the first view whenever the domain (spec) changes
   useEffect(() => setActiveId(spec.views[0]?.id), [spec.id]);
@@ -269,6 +270,25 @@ export default function Cockpit({ spec }: { spec: Spec }) {
           ⚖ axiom-gain
         </button>
       </nav>
+      {focusEntity && (isGraph || isSim || isPolicy) && (() => {
+        const fe = spec.entities.find((e) => e.type === focusEntity);
+        if (!fe) return null;
+        return (
+          <div className="pr-breadcrumb">
+            <span className="pr-bc-label">走查实体 <b>{fe.icon} {fe.label}</b>:</span>
+            {showGraphTab && (
+              <button className={isGraph ? "pr-bc-chip is-active" : "pr-bc-chip"} onClick={() => jumpToGraph(focusEntity)}>🕸 关系</button>
+            )}
+            {showSimTab && (
+              <button className={isSim ? "pr-bc-chip is-active" : "pr-bc-chip"} onClick={() => jumpToSim(focusEntity)}>🔮 未来</button>
+            )}
+            {showSimTab && (
+              <button className={isPolicy ? "pr-bc-chip is-active" : "pr-bc-chip"} onClick={() => jumpToPolicy(focusEntity)}>🧭 对比</button>
+            )}
+            <button className="pr-bc-clear" onClick={() => setFocusEntity(undefined)} title="清除聚焦">✕</button>
+          </div>
+        );
+      })()}
       {isAxiom ? (
         <AxiomGainView />
       ) : isNexus ? (
@@ -282,14 +302,8 @@ export default function Cockpit({ spec }: { spec: Spec }) {
           spec={spec}
           frame={hasAxis ? frame : undefined}
           focusEntityType={graphFocus}
-          onJumpToSim={(entityType) => {
-            setSimFocus(entityType);
-            setActiveId(SIM_TAB);
-          }}
-          onJumpToPolicy={(entityType) => {
-            setPolicyFocus(entityType);
-            setActiveId(POLICY_TAB);
-          }}
+          onJumpToSim={jumpToSim}
+          onJumpToPolicy={jumpToPolicy}
         />
       ) : view ? (
         <ViewPanel spec={spec} view={view} frame={hasAxis ? frame : undefined} />
