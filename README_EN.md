@@ -21,6 +21,10 @@ A 19-second tour: timeline scrubbing → zero-code domain switch (the theme re-r
 
 ![Prism cockpit generated from a spec](docs/media/readme_cockpit.png)
 
+In the cockpit, one entity can be walked through a decision line: select it in the ontology graph, jump to its **future** (simulation) or a **comparison** of candidate policies, then back to its **relations** (graph). A breadcrumb rides along so "why → future → compare" reads as one entity's story; the simulation panels stay labeled deterministic-synthetic, not measured.
+
+![Decision trilogy: one entity walked through relations → future → compare, with a breadcrumb](docs/media/decision-trilogy.gif)
+
 Prism also includes a cross-domain nexus lab. Two datasets are drawn as two record galaxies; only links passing evidence and significance checks are highlighted.
 
 ![Nexus galaxy with statistically gated links](docs/media/readme_nexus_galaxy.png)
