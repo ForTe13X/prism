@@ -3,7 +3,7 @@ import { compilePolicy, fetchLlmHealth, runPolicies } from "./api";
 import { bestStillBreaches, pctSpan } from "./policy";
 import { bandPath, type ChartDims, linePath, trajectoryColor, xOf, yOf } from "./sim";
 import { stepUnit } from "./time";
-import type { Attribute, LlmHealth, PolicyResult, Spec } from "./types";
+import type { Attribute, CockpitFocus, LlmHealth, PolicyResult, Spec } from "./types";
 
 const NUMERIC = new Set(["metric", "gauge", "timeseries"]);
 const isNumeric = (a: Attribute) => NUMERIC.has(a.semantic_type);
@@ -32,7 +32,7 @@ function triggerValue(attr?: Attribute): number {
   return Math.round(((lo + hi) / 2) * 10) / 10;
 }
 
-export default function PolicyView({ spec, focusEntityType, onJumpToGraph }: { spec: Spec; focusEntityType?: string; onJumpToGraph?: (entityType: string) => void }) {
+export default function PolicyView({ spec, entityFocus, onJumpToGraph }: { spec: Spec; entityFocus?: CockpitFocus; onJumpToGraph?: (f: CockpitFocus) => void }) {
   const target0 = useMemo(() => defaultTarget(spec), [spec]);
   const polId = useRef(1);
   const ruleId = useRef(1);
@@ -92,8 +92,8 @@ export default function PolicyView({ spec, focusEntityType, onJumpToGraph }: { s
   // cross-tab deep link: another tab (the ontology graph) can ask to compare policies for a specific entity.
   // Preselect it + its first numeric attribute and reset the policy set to a sensible default for that target.
   useEffect(() => {
-    if (!focusEntityType) return;
-    const e = spec.entities.find((x) => x.type === focusEntityType);
+    if (!entityFocus) return;
+    const e = spec.entities.find((x) => x.type === entityFocus.entityType);
     const first = e?.attributes.find(isNumeric);
     if (!e || !first) return;
     polId.current = 1;
@@ -101,11 +101,11 @@ export default function PolicyView({ spec, focusEntityType, onJumpToGraph }: { s
     compileSeq.current++;
     setEntityType(e.type);
     setAttribute(first.name);
-    setRowIndex(null);
+    setRowIndex(entityFocus.rowIndex);   // land on the exact instance the caller picked (null = engine picks)
     setPolicies(defaultPolicies(first));
     setFocus(0);
     setNl("");
-  }, [focusEntityType, spec]);
+  }, [entityFocus, spec]);
 
   const entity = spec.entities.find((e) => e.type === entityType);
   const attr = entity?.attributes.find((a) => a.name === attribute);
@@ -277,7 +277,7 @@ export default function PolicyView({ spec, focusEntityType, onJumpToGraph }: { s
             ＋ 加候选策略
           </button>
           {onJumpToGraph && entityType && (
-            <button className="pr-backlink" onClick={() => onJumpToGraph(entityType)}>
+            <button className="pr-backlink" onClick={() => onJumpToGraph({ entityType, rowIndex })}>
               ← 看该实体的关系(本体图谱)
             </button>
           )}

@@ -93,6 +93,14 @@ export interface GraphNode {
   row: Row;
 }
 
+// a cross-tab "walk this entity" focus. rowIndex is the entity's row position (== graph node order,
+// verified invariant) so sim/policy/graph all target the SAME instance; null = let the engine pick.
+export interface CockpitFocus {
+  entityType: string;
+  rowIndex: number | null;
+  label?: string;
+}
+
 export interface GraphEdge {
   id: string;
   from: string;

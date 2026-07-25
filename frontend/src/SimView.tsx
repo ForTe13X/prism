@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { runSimulation } from "./api";
 import { bandPath, type ChartDims, linePath, trajectoryColor, verdictBreaches, xOf, yOf } from "./sim";
 import { stepUnit } from "./time";
-import type { Attribute, SimResult, SimScenario, Spec } from "./types";
+import type { Attribute, CockpitFocus, SimResult, SimScenario, Spec } from "./types";
 
 const NUMERIC = new Set(["metric", "gauge", "timeseries"]);
 const isNumeric = (a: Attribute) => NUMERIC.has(a.semantic_type);
@@ -24,7 +24,7 @@ function defaultTarget(spec: Spec): { entityType: string; attribute: string } | 
   return null;
 }
 
-export default function SimView({ spec, focusEntityType, onJumpToGraph }: { spec: Spec; focusEntityType?: string; onJumpToGraph?: (entityType: string) => void }) {
+export default function SimView({ spec, entityFocus, onJumpToGraph }: { spec: Spec; entityFocus?: CockpitFocus; onJumpToGraph?: (f: CockpitFocus) => void }) {
   const target0 = useMemo(() => defaultTarget(spec), [spec]);
   const [entityType, setEntityType] = useState(target0?.entityType ?? "");
   const [attribute, setAttribute] = useState(target0?.attribute ?? "");
@@ -52,16 +52,16 @@ export default function SimView({ spec, focusEntityType, onJumpToGraph }: { spec
   // cross-tab deep link: when another tab asks to view a specific entity's future, preselect it here
   // (only if it has a numeric attribute the engine can project). Its first numeric attr becomes the target.
   useEffect(() => {
-    if (!focusEntityType) return;
-    const e = spec.entities.find((x) => x.type === focusEntityType);
+    if (!entityFocus) return;
+    const e = spec.entities.find((x) => x.type === entityFocus.entityType);
     const first = e?.attributes.find(isNumeric);
     if (!e || !first) return;
     setEntityType(e.type);
     setAttribute(first.name);
-    setRowIndex(null);
+    setRowIndex(entityFocus.rowIndex);   // land on the exact instance the caller picked (null = engine picks)
     setScenarios([]);
     setFocus(0);
-  }, [focusEntityType, spec]);
+  }, [entityFocus, spec]);
 
   const entity = spec.entities.find((e) => e.type === entityType);
   const attr = entity?.attributes.find((a) => a.name === attribute);
@@ -187,7 +187,7 @@ export default function SimView({ spec, focusEntityType, onJumpToGraph }: { spec
             ＋ 加 what-if 情景
           </button>
           {onJumpToGraph && entityType && (
-            <button className="pr-backlink" onClick={() => onJumpToGraph(entityType)}>
+            <button className="pr-backlink" onClick={() => onJumpToGraph({ entityType, rowIndex })}>
               ← 看该实体的关系(本体图谱)
             </button>
           )}

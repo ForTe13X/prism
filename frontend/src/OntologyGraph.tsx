@@ -1,20 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchGraph } from "./api";
 import { graphHeight, layoutGraph, statusValue } from "./graph";
-import type { Entity, Graph, GraphNode, Spec } from "./types";
+import type { CockpitFocus, Entity, Graph, GraphNode, Spec } from "./types";
 import { renderWidget, statusTone } from "./widgets";
 
 const W = 760; // SVG coordinate width; scales to the container via viewBox
 
 const NUMERIC = new Set(["metric", "gauge", "timeseries"]);
 
-function NodeDetail({ entity, node, onJumpToSim, onJumpToPolicy }: {
-  entity: Entity; node: GraphNode;
-  onJumpToSim?: (entityType: string) => void; onJumpToPolicy?: (entityType: string) => void;
+function NodeDetail({ entity, node, rowIndex, onJumpToSim, onJumpToPolicy }: {
+  entity: Entity; node: GraphNode; rowIndex: number;
+  onJumpToSim?: (f: CockpitFocus) => void; onJumpToPolicy?: (f: CockpitFocus) => void;
 }) {
   const idAttr = entity.attributes.find((a) => a.semantic_type === "identifier");
   const rest = entity.attributes.filter((a) => a !== idAttr);
   const projectable = entity.attributes.some((a) => NUMERIC.has(a.semantic_type));
+  const label = idAttr ? String(node.row[idAttr.name]) : node.id;
+  const focus: CockpitFocus = { entityType: entity.type, rowIndex, label };
   return (
     <div className="pr-graph-detail">
       <div className="pr-card-head">
@@ -33,13 +35,13 @@ function NodeDetail({ entity, node, onJumpToSim, onJumpToPolicy }: {
       {projectable && (onJumpToSim || onJumpToPolicy) && (
         <div className="pr-deeplinks">
           {onJumpToSim && (
-            <button className="pr-deeplink" onClick={() => onJumpToSim(entity.type)}>
-              在预测·仿真中查看该实体 →
+            <button className="pr-deeplink" onClick={() => onJumpToSim(focus)}>
+              在预测·仿真中查看 {label} →
             </button>
           )}
           {onJumpToPolicy && (
-            <button className="pr-deeplink" onClick={() => onJumpToPolicy(entity.type)}>
-              对该实体比较几条打法 →
+            <button className="pr-deeplink" onClick={() => onJumpToPolicy(focus)}>
+              对 {label} 比较几条打法 →
             </button>
           )}
         </div>
@@ -48,9 +50,9 @@ function NodeDetail({ entity, node, onJumpToSim, onJumpToPolicy }: {
   );
 }
 
-export default function OntologyGraph({ spec, frame, focusEntityType, onJumpToSim, onJumpToPolicy }: {
-  spec: Spec; frame?: number; focusEntityType?: string;
-  onJumpToSim?: (entityType: string) => void; onJumpToPolicy?: (entityType: string) => void;
+export default function OntologyGraph({ spec, frame, focus, onJumpToSim, onJumpToPolicy }: {
+  spec: Spec; frame?: number; focus?: CockpitFocus;
+  onJumpToSim?: (f: CockpitFocus) => void; onJumpToPolicy?: (f: CockpitFocus) => void;
 }) {
   const [graph, setGraph] = useState<Graph | null>(null);
   const [error, setError] = useState("");
@@ -89,15 +91,19 @@ export default function OntologyGraph({ spec, frame, focusEntityType, onJumpToSi
   const nodes = graph?.nodes ?? [];
 
   // cross-tab deep link (sim/policy → here): when another tab asks "why / show relations" for an entity,
-  // select the first node of that type once the graph is loaded. Guarded by appliedFocus so scrubbing the
-  // replay slider (which reloads `graph`) never re-hijacks the user's manual selection.
+  // select the EXACT node (row order == node order, verified) once the graph is loaded — or the first of that
+  // type if no rowIndex. Guarded by appliedFocus so scrubbing the replay slider (which reloads `graph`) never
+  // re-hijacks the user's manual selection.
   useEffect(() => {
-    if (!focusEntityType || focusEntityType === appliedFocus.current) return;
-    const match = nodes.find((n) => n.entity_type === focusEntityType);
+    if (!focus) return;
+    const key = `${focus.entityType}#${focus.rowIndex}`;
+    if (key === appliedFocus.current) return;
+    const ofType = nodes.filter((n) => n.entity_type === focus.entityType);
+    const match = focus.rowIndex != null ? ofType[focus.rowIndex] : ofType[0];
     if (!match) return; // graph not loaded yet — retries when nodes populate
-    appliedFocus.current = focusEntityType;
+    appliedFocus.current = key;
     setSelected(match.id);
-  }, [focusEntityType, nodes]);
+  }, [focus, nodes]);
 
   const height = graphHeight(nodes, typeOrder);
   const pos = useMemo(() => layoutGraph(nodes, typeOrder, { width: W, height, padX: 90, padY: 44 }), [
@@ -206,7 +212,13 @@ export default function OntologyGraph({ spec, frame, focusEntityType, onJumpToSi
         </div>
         <aside className="pr-graph-side">
           {selectedNode && selectedEntity ? (
-            <NodeDetail entity={selectedEntity} node={selectedNode} onJumpToSim={onJumpToSim} onJumpToPolicy={onJumpToPolicy} />
+            <NodeDetail
+              entity={selectedEntity}
+              node={selectedNode}
+              rowIndex={nodes.filter((n) => n.entity_type === selectedNode.entity_type).findIndex((n) => n.id === selectedNode.id)}
+              onJumpToSim={onJumpToSim}
+              onJumpToPolicy={onJumpToPolicy}
+            />
           ) : (
             <div className="pr-graph-hint">
               <p className="pr-muted">点节点看详情(复用同一套控件)。</p>

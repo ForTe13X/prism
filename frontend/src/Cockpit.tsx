@@ -6,7 +6,7 @@ import OntologyGraph from "./OntologyGraph";
 import PolicyView from "./PolicyView";
 import SimView from "./SimView";
 import { frameLabel, stepUnit } from "./time";
-import type { Entity, Row, Spec, Temporal, View } from "./types";
+import type { CockpitFocus, Entity, Row, Spec, Temporal, View } from "./types";
 import { renderWidget } from "./widgets";
 
 // Synthetic tab ids for the built-in graph (P2), simulation (P3) and policy-comparison (P3.5) views.
@@ -174,14 +174,19 @@ export default function Cockpit({ spec }: { spec: Spec }) {
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(false);
   // cross-tab deep link: an entity picked in the ontology graph can jump into the sim/policy tab preselected
-  const [simFocus, setSimFocus] = useState<string | undefined>(undefined);
-  const [policyFocus, setPolicyFocus] = useState<string | undefined>(undefined);
-  const [graphFocus, setGraphFocus] = useState<string | undefined>(undefined);
-  // the entity currently being "walked" across why/future/compare — drives the breadcrumb
-  const [focusEntity, setFocusEntity] = useState<string | undefined>(undefined);
-  const jumpToGraph = (t: string) => { setFocusEntity(t); setGraphFocus(t); setActiveId(GRAPH_TAB); };
-  const jumpToSim = (t: string) => { setFocusEntity(t); setSimFocus(t); setActiveId(SIM_TAB); };
-  const jumpToPolicy = (t: string) => { setFocusEntity(t); setPolicyFocus(t); setActiveId(POLICY_TAB); };
+  const [simFocus, setSimFocus] = useState<CockpitFocus | undefined>(undefined);
+  const [policyFocus, setPolicyFocus] = useState<CockpitFocus | undefined>(undefined);
+  const [graphFocus, setGraphFocus] = useState<CockpitFocus | undefined>(undefined);
+  // the specific instance currently being "walked" across why/future/compare — drives the breadcrumb
+  const [focusInstance, setFocusInstance] = useState<CockpitFocus | undefined>(undefined);
+  // reverse jumps (from sim/policy) may omit the display label — keep the prior one if the instance matches
+  const withLabel = (f: CockpitFocus): CockpitFocus =>
+    f.label
+      ? f
+      : { ...f, label: focusInstance && focusInstance.entityType === f.entityType && focusInstance.rowIndex === f.rowIndex ? focusInstance.label : undefined };
+  const jumpToGraph = (f: CockpitFocus) => { const g = withLabel(f); setFocusInstance(g); setGraphFocus(g); setActiveId(GRAPH_TAB); };
+  const jumpToSim = (f: CockpitFocus) => { const g = withLabel(f); setFocusInstance(g); setSimFocus(g); setActiveId(SIM_TAB); };
+  const jumpToPolicy = (f: CockpitFocus) => { const g = withLabel(f); setFocusInstance(g); setPolicyFocus(g); setActiveId(POLICY_TAB); };
 
   // reset to the first view whenever the domain (spec) changes
   useEffect(() => setActiveId(spec.views[0]?.id), [spec.id]);
@@ -270,22 +275,23 @@ export default function Cockpit({ spec }: { spec: Spec }) {
           ⚖ axiom-gain
         </button>
       </nav>
-      {focusEntity && (isGraph || isSim || isPolicy) && (() => {
-        const fe = spec.entities.find((e) => e.type === focusEntity);
+      {focusInstance && (isGraph || isSim || isPolicy) && (() => {
+        const fe = spec.entities.find((e) => e.type === focusInstance.entityType);
         if (!fe) return null;
+        const name = focusInstance.label ?? fe.label;   // the exact instance (e.g. STN-001), else the entity label
         return (
           <div className="pr-breadcrumb">
-            <span className="pr-bc-label">走查实体 <b>{fe.icon} {fe.label}</b>:</span>
+            <span className="pr-bc-label">走查 <b>{fe.icon} {name}</b>:</span>
             {showGraphTab && (
-              <button className={isGraph ? "pr-bc-chip is-active" : "pr-bc-chip"} onClick={() => jumpToGraph(focusEntity)}>🕸 关系</button>
+              <button className={isGraph ? "pr-bc-chip is-active" : "pr-bc-chip"} onClick={() => jumpToGraph(focusInstance)}>🕸 关系</button>
             )}
             {showSimTab && (
-              <button className={isSim ? "pr-bc-chip is-active" : "pr-bc-chip"} onClick={() => jumpToSim(focusEntity)}>🔮 未来</button>
+              <button className={isSim ? "pr-bc-chip is-active" : "pr-bc-chip"} onClick={() => jumpToSim(focusInstance)}>🔮 未来</button>
             )}
             {showSimTab && (
-              <button className={isPolicy ? "pr-bc-chip is-active" : "pr-bc-chip"} onClick={() => jumpToPolicy(focusEntity)}>🧭 对比</button>
+              <button className={isPolicy ? "pr-bc-chip is-active" : "pr-bc-chip"} onClick={() => jumpToPolicy(focusInstance)}>🧭 对比</button>
             )}
-            <button className="pr-bc-clear" onClick={() => setFocusEntity(undefined)} title="清除聚焦">✕</button>
+            <button className="pr-bc-clear" onClick={() => setFocusInstance(undefined)} title="清除聚焦">✕</button>
           </div>
         );
       })()}
@@ -294,14 +300,14 @@ export default function Cockpit({ spec }: { spec: Spec }) {
       ) : isNexus ? (
         <NexusView />
       ) : isPolicy && showSimTab ? (
-        <PolicyView spec={spec} focusEntityType={policyFocus} onJumpToGraph={jumpToGraph} />
+        <PolicyView spec={spec} entityFocus={policyFocus} onJumpToGraph={jumpToGraph} />
       ) : isSim && showSimTab ? (
-        <SimView spec={spec} focusEntityType={simFocus} onJumpToGraph={jumpToGraph} />
+        <SimView spec={spec} entityFocus={simFocus} onJumpToGraph={jumpToGraph} />
       ) : isGraph && showGraphTab ? (
         <OntologyGraph
           spec={spec}
           frame={hasAxis ? frame : undefined}
-          focusEntityType={graphFocus}
+          focus={graphFocus}
           onJumpToSim={jumpToSim}
           onJumpToPolicy={jumpToPolicy}
         />
