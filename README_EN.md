@@ -58,10 +58,15 @@ The research tabs are controlled experiments, not production claims. Numbers are
 |---|---|---|
 | Axiom layer vs raw RAG | In the registered matrix, the semantic substrate reduces input tokens by about 61% while keeping quality non-decreasing on the measured proxy tasks | `GET /api/axiomgain/logistics_demo/protocol`, [docs/RESEARCH_axiom_gain.md](docs/RESEARCH_axiom_gain.md) |
 | Cross-source coreference | When two systems have no shared key, raw retrieval scores near zero; deterministic resolver output makes the synthetic task solvable | `GET /api/split/ablation`, [docs/DESIGN_data_package.md](docs/DESIGN_data_package.md) |
+| Independent-channel triangulation | Adding a **measured-independent** second channel (corr≈0) to the split known-truth bench: requiring both channels to agree lifts cross-domain coreference precision **0.62→0.95** (recall cost reported) — the first result that *measures* convergence rather than asserting it; still a constructed split, not nexus | `GET /api/split/convergence`, [docs/REPORT_split_convergence.md](docs/REPORT_split_convergence.md) |
 | Model-capability trend | Quality gain shrinks as model capability rises, while token reduction remains mostly structural in the tested setup | [docs/PREREG_axiom_gain_frontier.md](docs/PREREG_axiom_gain_frontier.md), [docs/RESEARCH_axiom_gain.md](docs/RESEARCH_axiom_gain.md) |
 | Negative result | A learned alias dictionary adds no held-out F1 in this setup, so its build cost does not amortize | [docs/RESEARCH_axiom_gain.md](docs/RESEARCH_axiom_gain.md) |
 | Nexus calibration | Calibrating synthetic edges toward real-data variability makes some nexus results indeterminate instead of significant | [docs/METRIC_nexus_reality.md](docs/METRIC_nexus_reality.md) |
 | Visualization fix | Galaxy links now use absolute significance thresholds with FDR correction instead of relative top-decile highlighting | `GET /api/nexus_xdom/fdr_check`, [docs/METRIC_nexus_reality.md](docs/METRIC_nexus_reality.md) |
+
+**Independent-channel triangulation (measurable convergence).** One entity is split into two measured-independent cross-domain channels; requiring both to point at the same twin lifts precision 0.62→0.95 (the recall cost is reported, not hidden). The technical difficulty is **avoiding circularity** — the second channel must be *genuinely* independent: a pre-ship warp sweep killed an "orthogonal mechanism" overclaim (z-score is only degraded, never defeated), so the real lever is the **measured** independence (corr≈0). The novelty is the first bench in this project that *measures* cross-channel convergence instead of asserting it. **Still a constructed split — it does not validate nexus.**
+
+![Independent-channel triangulation: agreement lifts precision from 0.62 to 0.95](docs/media/convergence.gif)
 
 Open boundary: the external validity of synthetic cross-domain coupling is not closed. Any real-world discovery claim needs real calibration data and a separate validation protocol. See [docs/OBSERVER_NOTES.md](docs/OBSERVER_NOTES.md).
 

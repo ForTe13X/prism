@@ -58,10 +58,15 @@ temporal behavior         widget resolver 选择控件            UI = f(spec)
 |---|---|---|
 | axiom layer vs raw RAG | 在注册矩阵里，语义地基让输入 token 约减少 61%，同时代理任务质量不下降 | `GET /api/axiomgain/logistics_demo/protocol`, [docs/RESEARCH_axiom_gain.md](docs/RESEARCH_axiom_gain.md) |
 | 跨源共指 | 当两个系统没有共享键时，raw retrieval 接近 0；确定性 resolver 输出后，合成任务变得可解 | `GET /api/split/ablation`, [docs/DESIGN_data_package.md](docs/DESIGN_data_package.md) |
+| 独立通道三角测量 | 给 split 已知真值台加**第二条实测独立**通道(corr≈0)；要求两通道一致把跨域共指精度 **0.62→0.95**(recall 代价照实报)——第一个能*测量*收敛而非断言它的结果；仍是构造 split，不验证 nexus | `GET /api/split/convergence`, [docs/REPORT_split_convergence.md](docs/REPORT_split_convergence.md) |
 | 模型能力趋势 | 模型越强，质量增益越小；token 节省在测试设置中主要来自结构 | [docs/PREREG_axiom_gain_frontier.md](docs/PREREG_axiom_gain_frontier.md), [docs/RESEARCH_axiom_gain.md](docs/RESEARCH_axiom_gain.md) |
 | 负结果 | 学习式 alias dictionary 在 held-out F1 上没有增益，因此 build cost 不摊销 | [docs/RESEARCH_axiom_gain.md](docs/RESEARCH_axiom_gain.md) |
 | nexus 校准 | 将合成边缘校准到真实数据波动后，部分 nexus 结果从显著变为判不定 | [docs/METRIC_nexus_reality.md](docs/METRIC_nexus_reality.md) |
 | 可视化修复 | galaxy link 改为绝对显著阈值 + FDR 校正，不再使用相对 top-decile 点亮 | `GET /api/nexus_xdom/fdr_check`, [docs/METRIC_nexus_reality.md](docs/METRIC_nexus_reality.md) |
+
+**独立通道三角测量(可*测*的收敛)**:同一实体切成两条实测独立的跨域通道,要求两条**都**指向同一孪生 → 精度 0.62→0.95(recall 代价照实报)。技术难点在**防循环**——第二条通道必须*真*独立:上线前的 warp sweep 否掉了「正交机制」的过度声明(z 只被削弱、没被击垮),真正的杠杆是**实测独立性**(corr≈0);创新点是这个项目里第一个**测量**跨通道收敛、而非断言它的已知真值台。**仍是构造 split,不验证 nexus。**
+
+![独立通道三角测量:两通道一致把精度从 0.62 抬到 0.95](docs/media/convergence.gif)
 
 开放边界：合成跨域耦合的外部效度尚未闭合。任何现实世界发现都需要真实校准数据与独立验证协议。见 [docs/OBSERVER_NOTES.md](docs/OBSERVER_NOTES.md)。
 
