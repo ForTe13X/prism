@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="384" viewBox="0 0 960 384" role="img">
+  <style>
+    .sans { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect x="0.5" y="0.5" width="472.0" height="383" rx="12" fill="#161b22" stroke="#262c36" stroke-width="1"/>
+  <rect x="487.5" y="0.5" width="472.0" height="383" rx="12" fill="#161b22" stroke="#262c36" stroke-width="1"/>
+  <text x="20.0" y="30" class="sans" font-size="13.5" font-weight="650" fill="#f0f6fc">End-to-End Research Pipeline (v1 → v2.5)</text>
+  <text x="20.0" y="48" class="sans" font-size="11" fill="#6e7681">Upstream Python FastAPI vs 4-language native PRISM-HYPERION (~6.3 MB)</text>
+  <line x1="20.0" y1="62" x2="453.0" y2="62" stroke="#262c36" stroke-width="1"/>
+  <rect x="20.0" y="72" width="10" height="6" rx="2" fill="#30363d"/>
+  <text x="35.0" y="78" class="sans" font-size="10.2" fill="#6e7681">Python v1</text>
+  <rect x="104.0" y="72" width="10" height="6" rx="2" fill="#34d399"/>
+  <text x="119.0" y="78" class="sans" font-size="10.2" fill="#9aa4b2">HYPERION v2.5 (4-Lang Native)</text>
+  <text x="20.0" y="106" class="sans" font-size="11.2" font-weight="520" fill="#f0f6fc">48-Frame Synth (SHA-NI)</text>
+  <rect x="395.0" y="95" width="58" height="16" rx="4" fill="#102d27"/>
+  <text x="424.0" y="106.5" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#34d399">21.4×</text>
+  <rect x="20.0" y="112" width="331.0" height="5" rx="2.5" fill="#21262d"/>
+  <rect x="20.0" y="112" width="72.8" height="5" rx="2.5" fill="#30363d"/>
+  <text x="453.0" y="117.5" text-anchor="end" class="mono" font-size="9.5" fill="#6e7681">63.3 ms</text>
+  <rect x="20.0" y="121" width="331.0" height="6" rx="3" fill="#21262d"/>
+  <rect x="20.0" y="121" width="331.0" height="6" rx="3" fill="#38bdf8"/>
+  <text x="453.0" y="127.5" text-anchor="end" class="mono" font-size="9.8" font-weight="650" fill="#f0f6fc">2.96 ms</text>
+  <text x="20.0" y="159" class="sans" font-size="11.2" font-weight="520" fill="#f0f6fc">2-Ch Split · 40 Seeds (ASM+MT)</text>
+  <rect x="395.0" y="148" width="58" height="16" rx="4" fill="#102d27"/>
+  <text x="424.0" y="159.5" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#34d399">134.8×</text>
+  <rect x="20.0" y="165" width="331.0" height="5" rx="2.5" fill="#21262d"/>
+  <rect x="20.0" y="165" width="33.1" height="5" rx="2.5" fill="#30363d"/>
+  <text x="453.0" y="170.5" text-anchor="end" class="mono" font-size="9.5" fill="#6e7681">1,021.8 ms</text>
+  <rect x="20.0" y="174" width="331.0" height="6" rx="3" fill="#21262d"/>
+  <rect x="20.0" y="174" width="331.0" height="6" rx="3" fill="#a78bfa"/>
+  <text x="453.0" y="180.5" text-anchor="end" class="mono" font-size="9.8" font-weight="650" fill="#f0f6fc">7.58 ms</text>
+  <text x="20.0" y="212" class="sans" font-size="11.2" font-weight="520" fill="#f0f6fc">Nexus Gate60 + BH-FDR12</text>
+  <rect x="395.0" y="201" width="58" height="16" rx="4" fill="#102d27"/>
+  <text x="424.0" y="212.5" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#34d399">273.1×</text>
+  <rect x="20.0" y="218" width="331.0" height="5" rx="2.5" fill="#21262d"/>
+  <rect x="20.0" y="218" width="19.9" height="5" rx="2.5" fill="#30363d"/>
+  <text x="453.0" y="223.5" text-anchor="end" class="mono" font-size="9.5" fill="#6e7681">4,361.2 ms</text>
+  <rect x="20.0" y="227" width="331.0" height="6" rx="3" fill="#21262d"/>
+  <rect x="20.0" y="227" width="331.0" height="6" rx="3" fill="#fbbf24"/>
+  <text x="453.0" y="233.5" text-anchor="end" class="mono" font-size="9.8" font-weight="650" fill="#f0f6fc">15.97 ms</text>
+  <text x="20.0" y="265" class="sans" font-size="11.2" font-weight="650" fill="#f0f6fc">TOTAL Comparable Core Pipeline</text>
+  <rect x="395.0" y="254" width="58" height="16" rx="4" fill="#102d27"/>
+  <text x="424.0" y="265.5" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#34d399">205.2×</text>
+  <rect x="20.0" y="271" width="331.0" height="5" rx="2.5" fill="#21262d"/>
+  <rect x="20.0" y="271" width="26.5" height="5" rx="2.5" fill="#30363d"/>
+  <text x="453.0" y="276.5" text-anchor="end" class="mono" font-size="9.5" fill="#6e7681">5,453.0 ms</text>
+  <rect x="20.0" y="280" width="331.0" height="6" rx="3" fill="#21262d"/>
+  <rect x="20.0" y="280" width="331.0" height="6" rx="3" fill="#34d399"/>
+  <text x="453.0" y="286.5" text-anchor="end" class="mono" font-size="9.8" font-weight="650" fill="#f0f6fc">26.57 ms</text>
+  <text x="20.0" y="318" class="sans" font-size="11.2" font-weight="520" fill="#f0f6fc">Integrated Datagen 1K Sweep</text>
+  <rect x="395.0" y="307" width="58" height="16" rx="4" fill="#102d27"/>
+  <text x="424.0" y="318.5" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#34d399">532.6×</text>
+  <rect x="20.0" y="324" width="331.0" height="5" rx="2.5" fill="#21262d"/>
+  <rect x="20.0" y="324" width="13.2" height="5" rx="2.5" fill="#30363d"/>
+  <text x="453.0" y="329.5" text-anchor="end" class="mono" font-size="9.5" fill="#6e7681">3,916.4 ms</text>
+  <rect x="20.0" y="333" width="331.0" height="6" rx="3" fill="#21262d"/>
+  <rect x="20.0" y="333" width="331.0" height="6" rx="3" fill="#34d399"/>
+  <text x="453.0" y="339.5" text-anchor="end" class="mono" font-size="9.8" font-weight="650" fill="#f0f6fc">7.35 ms</text>
+  <text x="507.0" y="30" class="sans" font-size="13.5" font-weight="650" fill="#f0f6fc">Pure Kernel &amp; Policy Solver Showdown</text>
+  <text x="507.0" y="48" class="sans" font-size="11" fill="#6e7681">Measured wall latency in ms (lower is better · exact error bounds)</text>
+  <line x1="507.0" y1="62" x2="940.0" y2="62" stroke="#262c36" stroke-width="1"/>
+  <text x="507.0" y="82" class="mono" font-size="9.8" font-weight="700" letter-spacing="0.06em" fill="#38bdf8">A · 524,288 × 64D f64 L2 DISTANCE KERNEL</text>
+  <text x="507.0" y="107.5" class="sans" font-size="10.8" font-weight="450" fill="#9aa4b2">Rust Scalar Loop</text>
+  <rect x="639.0" y="98.0" width="135.0" height="12" rx="3.5" fill="#21262d"/>
+  <rect x="639.0" y="98.0" width="113.8" height="12" rx="3.5" fill="#fbbf24"/>
+  <text x="940.0" y="107.5" text-anchor="end" class="mono" font-size="9.6" font-weight="500" fill="#9aa4b2">8.09 ms (1.00×)</text>
+  <text x="507.0" y="135.5" class="sans" font-size="10.8" font-weight="450" fill="#9aa4b2">x86-64 AVX2 + FMA</text>
+  <rect x="639.0" y="126.0" width="135.0" height="12" rx="3.5" fill="#21262d"/>
+  <rect x="639.0" y="126.0" width="48.7" height="12" rx="3.5" fill="#a78bfa"/>
+  <text x="940.0" y="135.5" text-anchor="end" class="mono" font-size="9.6" font-weight="500" fill="#9aa4b2">3.46 ms (2.34×)</text>
+  <text x="507.0" y="163.5" class="sans" font-size="10.8" font-weight="650" fill="#f0f6fc">x86-64 AVX-512F 4×</text>
+  <rect x="639.0" y="154.0" width="135.0" height="12" rx="3.5" fill="#21262d"/>
+  <rect x="639.0" y="154.0" width="27.7" height="12" rx="3.5" fill="#34d399"/>
+  <text x="940.0" y="163.5" text-anchor="end" class="mono" font-size="9.6" font-weight="700" fill="#34d399">1.97 ms (4.11× · err 3e-14)</text>
+  <line x1="507.0" y1="190.0" x2="940.0" y2="190.0" stroke="#262c36" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="507.0" y="212.0" class="mono" font-size="9.8" font-weight="700" letter-spacing="0.06em" fill="#a78bfa">B · K=1,024 CRN POLICY MONTE CARLO ROLLOUT</text>
+  <text x="507.0" y="237.5" class="sans" font-size="10.8" font-weight="450" fill="#9aa4b2">PRISM-LISP Tree-Walk</text>
+  <rect x="639.0" y="228.0" width="135.0" height="12" rx="3.5" fill="#21262d"/>
+  <rect x="639.0" y="228.0" width="134.0" height="12" rx="3.5" fill="#f87171"/>
+  <text x="940.0" y="237.5" text-anchor="end" class="mono" font-size="9.6" font-weight="500" fill="#9aa4b2">9.53 ms (2.67× slower)</text>
+  <text x="507.0" y="265.5" class="sans" font-size="10.8" font-weight="450" fill="#9aa4b2">Rust Scalar Fallback</text>
+  <rect x="639.0" y="256.0" width="135.0" height="12" rx="3.5" fill="#21262d"/>
+  <rect x="639.0" y="256.0" width="61.0" height="12" rx="3.5" fill="#38bdf8"/>
+  <text x="940.0" y="265.5" text-anchor="end" class="mono" font-size="9.6" font-weight="500" fill="#9aa4b2">4.34 ms (1.22×)</text>
+  <text x="507.0" y="293.5" class="sans" font-size="10.8" font-weight="450" fill="#9aa4b2">PRISM-LISP Bytecode VM</text>
+  <rect x="639.0" y="284.0" width="135.0" height="12" rx="3.5" fill="#21262d"/>
+  <rect x="639.0" y="284.0" width="56.2" height="12" rx="3.5" fill="#fbbf24"/>
+  <text x="940.0" y="293.5" text-anchor="end" class="mono" font-size="9.6" font-weight="500" fill="#9aa4b2">4.00 ms (2.38× vs tree)</text>
+  <text x="507.0" y="321.5" class="sans" font-size="10.8" font-weight="650" fill="#f0f6fc">Fortran 2018 SIMD</text>
+  <rect x="639.0" y="312.0" width="135.0" height="12" rx="3.5" fill="#21262d"/>
+  <rect x="639.0" y="312.0" width="50.2" height="12" rx="3.5" fill="#34d399"/>
+  <text x="940.0" y="321.5" text-anchor="end" class="mono" font-size="9.6" font-weight="700" fill="#34d399">3.57 ms (#1 · err 0.00e0)</text>
+  <rect x="507.0" y="346" width="433.0" height="24" rx="6" fill="#0d1117" stroke="#262c36" stroke-width="1"/>
+  <text x="723.5" y="361.5" text-anchor="middle" class="mono" font-size="9.5" fill="#9aa4b2">gfortran -O3 -Werror=0 · Dual-ABI ASM · Bit-Exact FNV-1a: 2b9805df65cb5755</text>
+</svg>
